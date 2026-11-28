@@ -5,6 +5,12 @@
 > Ollama, any OpenAI-compatible URL) and **auto-switches when one hits its
 > limit**. Supports **text chat**, **text-to-speech (TTS)**, and
 > **speech-to-text (STT)** — same failover behaviour for all three.
+[![CI](https://github.com/mrmhthegreat/airouter/actions/workflows/ci.yml/badge.svg)](https://github.com/mrmhthegreat/airouter/actions/workflows/ci.yml)
+[![Security](https://github.com/mrmhthegreat/airouter/actions/workflows/security.yml/badge.svg)](https://github.com/mrmhthegreat/airouter/actions/workflows/security.yml)
+[![Release](https://img.shields.io/github/v/release/mrmhthegreat/)](https://github.com/mrmhthegreat/airouter/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[Documentation](https://mrmhthegreat.github.io/airouter/) · [CLI](docs/content/CLI.md) · [API](docs/content/API.md) · [Contributing](CONTRIBUTING.md)
 
 `airouter` is for: hobby projects, prototypes, internal tools, hackathons, and
 anyone who wants free LLM access without managing API keys in every script.
