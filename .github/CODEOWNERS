@@ -1,0 +1,4 @@
+# Default owner for everything; PRs auto-request review from them.
+*                    @mrmhthegreat
+/.github/            @mrmhthegreat
+/pkg/store/          @mrmhthegreat

@@ -62,3 +62,17 @@ updates:
         update-types:
           - minor
           - patch
+
+  # ── Dockerfile base images (golang, alpine) ──────────────────────────────
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '03:00'
+      timezone: UTC
+    labels:
+      - dependencies
+      - docker
+    commit-message:
+      prefix: chore(docker)

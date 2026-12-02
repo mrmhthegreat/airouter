@@ -1,0 +1,25 @@
+# docker compose up -d     ->  http://localhost:8080  (web UI at /, OpenAI API at /v1)
+services:
+  airouter:
+    image: ghcr.io/mrmhthegreat/airouter:latest
+    # build: .             # uncomment to build from source instead
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data       # SQLite DB + encrypted provider keys persist here
+    environment:
+      # REQUIRED: generate once with `openssl rand -hex 32` and keep it safe.
+      AIROUTER_SECRET: ${AIROUTER_SECRET:?set AIROUTER_SECRET}
+      # Optional: enables admin endpoints. Leave unset for tenant-only mode.
+      AIROUTER_ADMIN_TOKEN: ${AIROUTER_ADMIN_TOKEN:-}
+      # Optional: allowed browser origins for CORS.
+      AIROUTER_CORS: ${AIROUTER_CORS:-}
+      # Provider keys picked up by `airouter bootstrap`:
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

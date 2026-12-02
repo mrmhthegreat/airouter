@@ -1,0 +1,22 @@
+# golangci-lint v2 config. CI runs it with only-new-issues on PRs, so it can be
+# adopted without fixing the whole backlog first. Run `make lint` locally.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard          # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose              # unclosed http response bodies (this is an HTTP-heavy project)
+    - misspell
+    - unconvert
+    - nilerr
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [errcheck]
+
+formatters:
+  enable:
+    - gofmt

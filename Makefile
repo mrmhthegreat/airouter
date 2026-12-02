@@ -24,7 +24,7 @@ TARGETS := \
     windows/amd64 \
     windows/arm64
 
-.PHONY: rename help build build-pure build-cgo test test-verbose test-pure vet fmt tidy clean install run-serve release release-zip docker docker-run
+.PHONY: lint cover rename help build build-pure build-cgo test test-verbose test-pure vet fmt tidy clean install run-serve release release-zip docker docker-run
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "Targets:\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -81,6 +81,13 @@ test-verbose: ## Run tests with -v
 test-pure: ## Run the test suite with the pure-Go sqlite driver (no CGO)
 	CGO_ENABLED=0 $(GO) test -count=1 ./...
 
+lint: ## Run golangci-lint (install: https://golangci-lint.run/welcome/install/)
+	golangci-lint run ./...
+
+cover: ## Run tests with coverage and print the total
+	CGO_ENABLED=$(CGO_ENABLED) $(GO) test -count=1 -coverprofile=coverage.out ./...
+	$(GO) tool cover -func=coverage.out | tail -1
+
 vet: ## Run go vet
 	$(GO) vet ./...
 
@@ -91,7 +98,7 @@ tidy: ## Run go mod tidy
 	$(GO) mod tidy
 
 clean: ## Remove built artifacts
-	rm -rf $(BIN_DIR) dist *.db *.db-wal *.db-shm .airouter-key
+	rm -rf $(BIN_DIR) dist coverage.out *.db *.db-wal *.db-shm .airouter-key
 
 install: build ## Install the CLI into $GOBIN
 	$(GO) install ./cmd/airouter

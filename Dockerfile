@@ -9,7 +9,9 @@
 # Default matches the `go X.Y` directive in go.mod — if you bump go.mod, also
 # pass --build-arg GO_VERSION=X.Y to docker build (or update the default here).
 ARG GO_VERSION=1.26
-FROM golang:${GO_VERSION}-alpine AS builder
+# --platform=$BUILDPLATFORM: compile natively and cross-compile to the target
+# arch (fast multi-arch builds, no QEMU needed for the Go step).
+FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine AS builder
 
 # git is needed when VERSION is derived from `git describe` (the Makefile
 # falls back to "dev" when git is unavailable, so this is optional).
@@ -30,7 +32,9 @@ COPY . .
 # final binary is fully static and has no glibc/musl dependency.
 # ldflags -s -w strips the symbol table and DWARF info for a smaller image.
 ARG VERSION=docker
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
     -o /out/airouter ./cmd/airouter
 
@@ -72,6 +76,9 @@ COPY --from=builder /out/airouter /usr/local/bin/airouter
 USER airouter
 
 EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://localhost:8080/healthz >/dev/null || exit 1
 
 # Default to tenant-only mode (no admin endpoints). Set AIROUTER_ADMIN_TOKEN
 # to enable admin endpoints, and set AIROUTER_CORS to allow browser origins.

@@ -11,14 +11,19 @@ project stays consistent and reliable.
 - Don't suggest creating multiple accounts to multiply a free quota — that
   breaks every provider's terms of service and we will not accept changes that
   encourage it.
-- Tests must pass (`make test`) before a PR is reviewed.
+- Tests must pass (`make test`) and `make lint` must be clean before a PR is reviewed.
+- Use [Conventional Commits](https://www.conventionalcommits.org/) for PR titles
+  (`feat:`, `fix:`, `docs:`, `chore:` …) — a check enforces it and the release
+  notes are generated from them.
+- User-visible changes get a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
 - Keep dependencies minimal. Anything new in `go.mod` needs a comment in the
   PR description explaining why stdlib is not enough.
 
 ## Project layout
 
 ```
-cmd/airouter/         CLI entry point and per-command files (ask.go, serve.go, …)
+cmd/airouter/         CLI entry point (main.go)
+pkg/clicmd/           one file per CLI subcommand
 pkg/types/            public data shapes (ProviderConfig, Tenant, Request, …)
 pkg/store/            Store interface, MemoryStore, SQLStore
 pkg/preset/           built-in provider catalog + curated free-pool model list

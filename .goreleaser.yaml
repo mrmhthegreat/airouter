@@ -1,0 +1,62 @@
+# GoReleaser config — run by .github/workflows/release.yml on every v* tag.
+# Local dry run (no publish):  goreleaser release --snapshot --clean
+version: 2
+project_name: airouter
+
+builds:
+  - id: airouter
+    main: ./cmd/airouter
+    binary: airouter
+    env:
+      - CGO_ENABLED=0          # pure-Go SQLite (modernc) -> no C cross-compiler needed
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: airouter
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    # Same naming as the old CI: airouter-1.2.3-linux-amd64.tar.gz
+    name_template: "airouter-{{ .Version }}-{{ .Os }}-{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\([[:word:]]+\))??!?:.+$'
+      order: 1
+    - title: Security
+      regexp: '^.*?sec(urity)?(\([[:word:]]+\))??!?:.+$'
+      order: 2
+    - title: Other
+      order: 999
+  filters:
+    exclude:
+      - '^docs?:'
+      - '^test:'
+      - '^chore'
+      - '^ci:'
+      - Merge pull request
+
+release:
+  github:
+    owner: mrmhthegreat
+    name: airouter
+  prerelease: auto

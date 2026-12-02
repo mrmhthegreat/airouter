@@ -5,13 +5,14 @@
 If you discover a security issue in airouter, please report it privately
 instead of opening a public issue.
 
-**Email:** security@<your-domain>.<tld>   ← replace this with a real address
-**PGP:**   <optional fingerprint>         ← delete this line if you don't use PGP
+**Preferred:** use GitHub's private vulnerability reporting —
+<https://github.com/mrmhthegreat/airouter/security/advisories/new>
+(Security tab → *Report a vulnerability*). Only the maintainers can see it.
 
 Please include:
 
 1. A description of the issue and its impact
-2. The exact version / commit you tested (run `airouter -v`)
+2. The exact version / commit you tested (run `airouter version`)
 3. A minimal reproduction (a script, a curl command, an HTTP request — anything
    we can run to see the issue)
 4. Any suggested fix

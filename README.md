@@ -7,10 +7,13 @@
 > **speech-to-text (STT)** — same failover behaviour for all three.
 [![CI](https://github.com/mrmhthegreat/airouter/actions/workflows/ci.yml/badge.svg)](https://github.com/mrmhthegreat/airouter/actions/workflows/ci.yml)
 [![Security](https://github.com/mrmhthegreat/airouter/actions/workflows/security.yml/badge.svg)](https://github.com/mrmhthegreat/airouter/actions/workflows/security.yml)
-[![Release](https://img.shields.io/github/v/release/mrmhthegreat/)](https://github.com/mrmhthegreat/airouter/releases)
+[![Release](https://img.shields.io/github/v/release/mrmhthegreat/airouter)](https://github.com/mrmhthegreat/airouter/releases)
+[![Go Reference](https://pkg.go.dev/badge/github.com/mrmhthegreat/airouter.svg)](https://pkg.go.dev/github.com/mrmhthegreat/airouter)
+[![Go Report Card](https://goreportcard.com/badge/github.com/mrmhthegreat/airouter)](https://goreportcard.com/report/github.com/mrmhthegreat/airouter)
+[![Go version](https://img.shields.io/github/go-mod/go-version/mrmhthegreat/airouter)](go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Documentation](https://mrmhthegreat.github.io/airouter/) · [CLI](docs/CLI.md) · [API](docs/API.md) · [Contributing](CONTRIBUTING.md)
+[Documentation](https://mrmhthegreat.github.io/airouter/) · [CLI](docs/CLI.md) · [API](docs/API.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 `airouter` is for: hobby projects, prototypes, internal tools, hackathons, and
 anyone who wants free LLM access without managing API keys in every script.
@@ -58,6 +61,28 @@ fails over to the next one before your code even notices.
 | [docs/HOSTING.md](docs/HOSTING.md) | Publish the docs on GitHub Pages, and host the server (Docker, VPS, Fly.io) |
 
 Live docs (after enabling Pages): https://mrmhthegreat.github.io/airouter/
+
+## Install
+
+Pick one:
+
+```bash
+# 1. Prebuilt binary (Linux / macOS / Windows, amd64 + arm64) — see the Releases page.
+#    Every release ships checksums.txt and a build-provenance attestation.
+#    https://github.com/mrmhthegreat/airouter/releases/latest
+
+# 2. With Go
+go install github.com/mrmhthegreat/airouter/cmd/airouter@latest
+
+# 3. Docker (published to GHCR by the release workflow)
+docker run -p 8080:8080 -v "$(pwd)/data:/data" \
+  -e AIROUTER_SECRET="$(openssl rand -hex 32)" \
+  ghcr.io/mrmhthegreat/airouter:latest
+
+# 4. From source — see Quick start below
+```
+
+Check the install with `airouter version`.
 
 ## Quick start
 
@@ -605,7 +630,9 @@ run the server with `-allow-tenant-urls`, or as the operator.
 
 ```
 airouter.go           one-import facade for your own projects (airouter.Open)
-cmd/airouter/         CLI entry point and per-command files (ask.go, serve.go, …)
+cmd/airouter/         CLI entry point (main.go: version stamp + dispatch to pkg/clicmd)
+pkg/clicmd/           one file per CLI subcommand (ask.go also holds Serve; bootstrap.go, provider.go, …)
+pkg/elevenlabs/       ElevenLabs TTS / voice client
 pkg/types/            public data shapes (ProviderConfig, Tenant, Request, …)
 pkg/store/            Store interface, MemoryStore, SQLStore
 pkg/preset/           built-in provider catalog + curated free-pool model list
