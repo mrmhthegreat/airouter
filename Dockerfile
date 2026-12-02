@@ -43,7 +43,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
 # HTTPS calls to upstream providers. For an even smaller image you can use
 # `gcr.io/distroless/static-debian12:nonroot` (no shell, no package manager)
 # but alpine is friendlier for debugging.
-FROM alpine:3.20
+FROM alpine:3.24
 
 # ca-certificates: HTTPS to upstream providers (Groq, Gemini, etc.)
 # tzdata: timezone data for the per-provider daily-reset logic (Gemini resets
