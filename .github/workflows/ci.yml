@@ -59,7 +59,7 @@ jobs:
       # only-new-issues: on PRs, report just what the PR introduced, so the
       # linter can be adopted without fixing the whole backlog first.
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v8
+        uses: golangci/golangci-lint-action@v9
         with:
           version: latest
           only-new-issues: true
