@@ -17,3 +17,8 @@
 .vscode/
 *.swp
 *~
+
+# Release / coverage output
+/dist/
+coverage.out
+/data/

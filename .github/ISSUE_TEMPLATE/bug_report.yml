@@ -1,0 +1,54 @@
+name: Bug report
+description: Something is broken or behaves differently from the docs
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Never paste real API keys or `AIROUTER_SECRET`.**
+  - type: input
+    id: version
+    attributes:
+      label: airouter version
+      description: Output of `airouter version` (or the commit / Docker tag)
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: How are you using airouter?
+      options: [CLI, HTTP server, Go library, Docker]
+    validations:
+      required: true
+  - type: dropdown
+    id: driver
+    attributes:
+      label: SQLite driver
+      options: [Pure-Go (CGO_ENABLED=0 / release binary), CGO (mattn), Not sure]
+  - type: input
+    id: os
+    attributes:
+      label: OS / arch
+      placeholder: linux/amd64, macOS 15 arm64, Windows 11 ...
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the exact command or request, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. airouter bootstrap
+        2. airouter ask "..."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output / logs
+      description: Redact keys. Providers involved (e.g. groq, gemini) are useful.
+      render: shell

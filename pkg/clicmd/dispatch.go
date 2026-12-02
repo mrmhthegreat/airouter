@@ -46,6 +46,7 @@ Supports text chat, text-to-speech (TTS) and speech-to-text (STT).
   usage [-tenant ID] [-day YYYY-MM-DD]
   presets                              list built-in provider presets
   free-pool [-category X]              list the curated free-tier model catalog
+  version                              print the airouter version
 
 Database: -db FILE or $AIROUTER_DB (default ./airouter.db). Provider keys are stored
           encrypted; the secret is $AIROUTER_SECRET or <db>.key (back it up separately).

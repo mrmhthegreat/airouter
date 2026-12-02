@@ -7,11 +7,23 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/mrmhthegreat/airouter/pkg/clicmd"
 )
 
+// version is stamped at build time by the Makefile, GoReleaser and the
+// Dockerfile:  go build -ldflags "-X main.version=1.2.3" ./cmd/airouter
+var version = "dev"
+
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "version", "-v", "--version":
+			fmt.Println("airouter", version)
+			return
+		}
+	}
 	clicmd.Dispatch(os.Args[1:])
 }
