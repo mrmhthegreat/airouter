@@ -155,6 +155,21 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--sub)}
 .nums{font-size:12px;color:var(--mute);margin-top:4px}
 .rail .state{text-align:right;font-weight:500;font-size:13px}
 
+/* knowledge */
+.kgrid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}
+.kmain{display:grid;gap:12px;min-width:0}
+.drop{border:2px dashed var(--line2);text-align:center;cursor:pointer;color:var(--mute);transition:border-color .12s,background .12s}
+.drop:hover,.drop:focus-visible,.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);outline:none}
+.drop b{color:var(--text)}
+.uplog{margin:10px 0 0;padding:0;list-style:none;text-align:left;font-size:13px}
+.uplog li{padding:2px 0}.uplog .bad{color:var(--bad);background:none}.uplog .good{color:var(--ok)}
+.answer{white-space:pre-wrap;line-height:1.6;font-size:15px}
+.cite{border:0;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 5px;font-weight:650;cursor:pointer;font:inherit;font-size:12.5px}
+.srcitem{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:8px;background:var(--panel)}
+.srcitem summary{cursor:pointer;font-weight:550;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.srcitem.unused summary{color:var(--mute);font-weight:450}
+.srctext{white-space:pre-wrap;margin:8px 0 0;color:var(--text);font-size:13.5px;line-height:1.55;max-height:260px;overflow:auto}
+@media(max-width:760px){.kgrid{grid-template-columns:1fr}}
 /* dialogs, toast, drawer */
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:20px;max-width:440px;width:92%;box-shadow:var(--shadow2)}
 dialog.wide{max-width:760px}
@@ -197,6 +212,7 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
     <div class="brand"><svg viewBox="0 0 24 24"><path d="M4 7h6l4 10h6M4 17h6l1.5-3.7M14 7h6M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>airouter</div>
     <button data-tab="chat" aria-current="page"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat</span></button>
     <button data-tab="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2"/></svg><span>History</span></button>
+    <button data-tab="knowledge"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13M9 7h6"/></svg><span>Knowledge</span></button>
     <button data-tab="models"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span>My models</span></button>
     <button data-tab="usage"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Usage</span></button>
     <button data-tab="connect"><svg viewBox="0 0 24 24"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg><span>Connect an app</span></button>
@@ -253,6 +269,27 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
       <div class="card tablewrap"><table><thead><tr><th>Time</th><th>Prompt</th><th>Model</th><th>Files</th><th>Tokens</th><th>Time taken</th><th>Result</th></tr></thead><tbody id="hBody"></tbody></table>
         <div id="hEmpty" class="empty hidden">No saved requests yet. Send a message in Chat or call the API and it shows up here.</div></div>
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="hMore">Load more</button></div>
+    </section>
+
+    <!-- KNOWLEDGE -->
+    <section id="tab-knowledge" class="hidden">
+      <div class="pagehead"><div><h2>Knowledge</h2><p class="lead">Add your own documents, then ask questions. Answers come only from your files, and each fact shows where it was found. Everything stays in your account.</p></div></div>
+      <div class="kgrid">
+        <aside class="card convs" aria-label="Knowledge bases"><button class="btn small new" id="kbNew">New knowledge base</button><div id="kbList"></div></aside>
+        <div class="kmain" id="kbMain">
+          <div class="card pad" id="kbHead"></div>
+          <div class="card pad drop" id="kbDrop" tabindex="0" role="button" aria-label="Add documents"><div><b>Drop files here</b> or click to choose them</div><div class="faint" style="font-size:13px;margin-top:2px">PDF, Word, HTML, Markdown or text. Up to 20 MB each.</div><ul class="uplog" id="kbUp"></ul></div>
+          <input type="file" id="kbFile" multiple hidden accept=".pdf,.docx,.html,.htm,.md,.markdown,.txt,.text,.csv,.json,.log,.yaml,.yml">
+          <div class="card tablewrap"><table><thead><tr><th>File</th><th>Type</th><th>Passages</th><th>Added</th><th></th></tr></thead><tbody id="kbDocs"></tbody></table><div id="kbDocsEmpty" class="empty hidden">No documents yet. Add some above.</div></div>
+          <div class="card pad" id="kbAsk">
+            <label for="kbQ">Ask your documents</label>
+            <div class="row"><div class="grow" style="flex:1 1 300px"><input type="text" id="kbQ" placeholder="For example: How do I clear error ERR-4021?"></div>
+              <div><select id="kbMode" aria-label="How to search" style="width:auto"><option value="hybrid">Meaning and exact words</option><option value="vector">Meaning only</option><option value="keyword">Exact words only</option></select></div>
+              <button class="btn" id="kbGo">Ask</button><button class="btn ghost" id="kbFind" title="Show the matching passages without asking a model">Find passages</button></div>
+            <div id="kbOut" style="margin-top:14px"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- MODELS -->
@@ -340,6 +377,14 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
   <div id="inSrc" class="muted" style="margin-top:8px"></div>
   <div id="inMsg" class="muted" style="margin-top:4px"></div>
   <div class="row" style="margin-top:14px;justify-content:space-between"><span class="row"><button class="btn ghost" id="inDetect" type="button">Ask the provider</button><button class="btn ghost" value="auto" title="Forget what was set by hand and use what the provider reports">Use automatic</button></span><span class="row"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="ok">Save</button></span></div>
+</form></dialog>
+
+<dialog id="kbDlg"><form method="dialog" id="kbForm">
+  <h3 style="font-size:16px;margin-bottom:4px">New knowledge base</h3>
+  <p class="muted" style="margin:0 0 10px">A knowledge base is a set of documents you ask questions about, for example "Office manuals". Its first document decides which embedding model it uses; all later documents and questions use the same one.</p>
+  <label for="kbName">Name</label><input type="text" id="kbName" maxlength="80" placeholder="Office manuals" required>
+  <div id="kbDlgErr" class="notice hidden" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn" value="ok">Create</button></div>
 </form></dialog>
 
 <dialog id="hDlg" class="wide"><div class="detail" id="hDetail"></div></dialog>
@@ -444,7 +489,7 @@ $("keyIn").addEventListener("keydown", (e) => { if (e.key === "Enter") $("connec
 $("logout").onclick = () => { store.clear(); KEY = ""; location.reload(); };
 
 /* ---------- tabs ---------- */
-const TABS = ["chat", "history", "models", "usage", "connect", "admin"];
+const TABS = ["chat", "history", "knowledge", "models", "usage", "connect", "admin"];
 function show(tab) {
   document.querySelectorAll("nav [data-tab]").forEach((b) => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   TABS.forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== tab));
@@ -453,9 +498,110 @@ function show(tab) {
   if (tab === "admin") loadAdmin();
   if (tab === "models") loadMine();
   if (tab === "history") { loadHistory(true); }
+  if (tab === "knowledge") loadKBs();
   if (tab === "chat") loadConvs();
 }
 document.querySelectorAll("nav [data-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
+
+/* ---------- knowledge ---------- */
+let KBS = [], KB = "";
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+const kbPath = (rest = "") => "/v1/knowledge/" + encodeURIComponent(KB) + rest;
+async function loadKBs(pick) {
+  try {
+    const d = await api("/v1/knowledge"); KBS = d.knowledge || [];
+    if (pick) KB = pick; else if (!KBS.some((k) => k.id === KB)) KB = KBS.length ? KBS[0].id : "";
+    renderKBList(); await renderKB();
+  } catch (e) { toast(explain(e)); }
+}
+function renderKBList() {
+  fill($("kbList"), KBS.length ? KBS.map((k) => h("button", { class: "conv" + (k.id === KB ? " on" : ""), title: k.name, onclick: () => { KB = k.id; renderKBList(); renderKB(); } }, h("span", {}, k.name), h("small", {}, k.documents))) : h("div", { class: "empty", style: "padding:14px 6px;font-size:13px" }, "None yet"));
+}
+async function renderKB() {
+  const none = !KB; ["kbDrop", "kbAsk"].forEach((id) => $(id).classList.toggle("hidden", none)); $("kbDocs").closest(".card").classList.toggle("hidden", none);
+  $("kbOut").replaceChildren(); $("kbUp").replaceChildren();
+  const k = KBS.find((x) => x.id === KB);
+  if (!k) { fill($("kbHead"), h("div", { class: "empty" }, "Create a knowledge base to get started. Then add documents and ask questions about them.")); return; }
+  fill($("kbHead"), h("div", { class: "row", style: "justify-content:space-between" },
+    h("div", {}, h("h3", { style: "font-size:17px;margin:0 0 4px" }, k.name), h("div", { class: "chips" }, h("span", { class: "chip" }, plural(k.documents, "document")), h("span", { class: "chip" }, plural(k.chunks, "passage")),
+      k.embed_model ? h("span", { class: "chip", title: "Provider " + (k.embed_provider || "") + ", " + k.dimensions + " numbers per passage" }, "embedding: " + k.embed_model) : h("span", { class: "chip warn" }, "model is set by the first document"))),
+    h("div", { class: "row" }, h("button", { class: "btn ghost small", onclick: reindexKB, title: "Re-read every passage with another embedding model" }, "Change embedding model"), h("button", { class: "btn ghost small danger", onclick: deleteKB }, "Delete"))));
+  await loadDocs();
+}
+async function loadDocs() {
+  try {
+    const d = await api(kbPath("/documents")), docs = d.documents || [];
+    fill($("kbDocs"), docs.map((x) => h("tr", {}, h("td", {}, x.name), h("td", {}, h("span", { class: "chip" }, x.kind)), h("td", {}, x.chunks), h("td", { class: "muted", style: "white-space:nowrap" }, ago(x.created_at)),
+      h("td", { style: "text-align:right" }, h("button", { class: "btn ghost small danger", onclick: () => delDoc(x) }, "Remove")))));
+    $("kbDocsEmpty").classList.toggle("hidden", docs.length > 0);
+  } catch (e) { toast(explain(e)); }
+}
+async function delDoc(x) {
+  if (!confirm("Remove " + x.name + " from this knowledge base?")) return;
+  try { await api(kbPath("/documents/" + encodeURIComponent(x.id)), { method: "DELETE" }); toast("Removed"); await loadKBs(KB); } catch (e) { toast(explain(e)); }
+}
+async function deleteKB() {
+  const k = KBS.find((x) => x.id === KB); if (!k || !confirm("Delete \"" + k.name + "\" with all its documents? This cannot be undone.")) return;
+  try { await api(kbPath(), { method: "DELETE" }); KB = ""; toast("Deleted"); await loadKBs(); } catch (e) { toast(explain(e)); }
+}
+async function reindexKB() {
+  const p = prompt("This sends every passage to an embedding provider again and switches this knowledge base to its model.\n\nProvider name (leave empty to use any embedding provider):", ""); if (p === null) return;
+  toast("Re-reading passages…");
+  try { const k = await post(kbPath("/reindex"), { embed_provider: p.trim() }); toast("Now using " + k.embed_model); await loadKBs(KB); } catch (e) { toast(explain(e)); }
+}
+async function uploadFiles(files) {
+  if (!files.length || !KB) return;
+  const log = $("kbUp"); fill(log, h("li", { class: "muted" }, "Reading and indexing " + plural(files.length, "file") + "…"));
+  const fd = new FormData(); for (const f of files) fd.append("files", f, f.name);
+  try {
+    const r = await api(kbPath("/documents"), { method: "POST", body: fd });
+    fill(log, r.results.map((x) => x.error ? h("li", { class: "bad" }, x.file + ": " + x.error) : x.skipped ? h("li", { class: "muted" }, x.file + ": already added") : h("li", { class: "good" }, x.file + ": " + (x.replaced ? "updated" : "added") + ", " + plural(x.chunks, "passage"))));
+  } catch (e) { fill(log, h("li", { class: "bad" }, explain(e))); }
+  const lines = [...log.children]; // keep the messages visible while the counts refresh
+  await loadKBs(KB);
+  $("kbUp").replaceChildren(...lines);
+}
+function srcLabel(c) { return "[" + c.n + "] " + (c.file || c.n) + (c.page ? " · page " + c.page : "") + (c.section ? " · " + c.section : ""); }
+function openSrc(n) { const d = $("src" + n); if (d) { d.open = true; d.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }
+function sourceList(items, labelOf, markUsed) {
+  return items.map((c) => h("details", { id: "src" + c.n, class: "srcitem" + (markUsed && !c.cited ? " unused" : "") }, h("summary", {}, labelOf(c), markUsed && c.cited ? h("span", { class: "chip ok" }, "used") : null), h("p", { class: "srctext" }, c.text)));
+}
+async function askKB(findOnly) {
+  const q = $("kbQ").value.trim(); if (!q || !KB) return;
+  const out = $("kbOut"), go = $("kbGo"), fd = $("kbFind"); go.disabled = fd.disabled = true; fill(out, h("p", { class: "muted" }, findOnly ? "Searching…" : "Searching your documents and asking a model…"));
+  try {
+    const mode = $("kbMode").value;
+    if (findOnly) {
+      const r = await post(kbPath("/search"), { query: q, mode });
+      const items = (r.hits || []).map((x, i) => ({ ...x, n: i + 1 }));
+      fill(out, r.degraded ? h("p", { class: "notice" }, r.degraded) : null, items.length ? h("p", { class: "muted" }, plural(items.length, "passage") + ", best first. Searched " + r.chunks_searched + " in total (" + r.mode + ").") : h("p", { class: "muted" }, "Nothing matched."), ...sourceList(items, srcLabel, false));
+      return;
+    }
+    const r = await post("/v1/rag/query", { kb: KB, question: q, mode });
+    const parts = r.answer.split(/(\[\d{1,3}\])/);
+    const answer = h("div", { class: "answer" }, ...parts.map((p) => { const m = /^\[(\d+)\]$/.exec(p); return m && r.citations.some((c) => c.n === +m[1]) ? h("button", { class: "cite", type: "button", onclick: () => openSrc(+m[1]), title: "Show the source" }, p) : p; }));
+    const meta = r.grounded ? "Answered by " + r.model + (r.provider ? " (" + r.provider + ")" : "") + " from " + plural(r.citations.length, "passage") : "";
+    fill(out, r.degraded ? h("p", { class: "notice" }, r.degraded) : null, answer, meta ? h("p", { class: "faint", style: "font-size:12.5px;margin:8px 0 0" }, meta) : null,
+      r.citations.length ? h("h3", { style: "margin-top:16px" }, "Sources") : null, ...sourceList(r.citations, srcLabel, true));
+  } catch (e) { fill(out, h("p", { class: "notice" }, explain(e))); } finally { go.disabled = fd.disabled = false; }
+}
+$("kbNew").onclick = () => { $("kbName").value = ""; $("kbDlgErr").classList.add("hidden"); $("kbDlg").showModal(); $("kbName").focus(); };
+$("kbForm").addEventListener("submit", async (e) => {
+  if (e.submitter && e.submitter.value !== "ok") return;
+  e.preventDefault();
+  try { const k = await post("/v1/knowledge", { name: $("kbName").value.trim() }); $("kbDlg").close(); await loadKBs(k.id); }
+  catch (x) { $("kbDlgErr").textContent = explain(x); $("kbDlgErr").classList.remove("hidden"); }
+});
+const drop = $("kbDrop");
+drop.onclick = () => $("kbFile").click();
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("kbFile").click(); } });
+$("kbFile").onchange = (e) => { uploadFiles([...e.target.files]); e.target.value = ""; };
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => uploadFiles([...e.dataTransfer.files]));
+$("kbGo").onclick = () => askKB(false);
+$("kbFind").onclick = () => askKB(true);
+$("kbQ").addEventListener("keydown", (e) => { if (e.key === "Enter") askKB(false); });
 
 /* ---------- chat ---------- */
 let CONV = "", PENDING = [], BUSY = false;

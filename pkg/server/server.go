@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/mrmhthegreat/airouter/pkg/preset"
+	"github.com/mrmhthegreat/airouter/pkg/rag"
 	"github.com/mrmhthegreat/airouter/pkg/router"
 	"github.com/mrmhthegreat/airouter/pkg/types"
 )
@@ -40,6 +41,7 @@ import (
 // between this handler and direct Go callers.
 func NewHandler(r *router.Router, adminToken string) http.Handler {
 	srv := &apiServer{r: r, admin: adminToken}
+	srv.initRAG()
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -84,6 +86,17 @@ func NewHandler(r *router.Router, adminToken string) http.Handler {
 	mux.HandleFunc("DELETE /v1/history", srv.deleteHistoryMany)
 	mux.HandleFunc("POST /v1/history/purge", srv.adminOnly(srv.purgeHistory))
 	mux.HandleFunc("GET /v1/conversations", srv.listConversations)
+	mux.HandleFunc("POST /v1/knowledge", srv.createKB)
+	mux.HandleFunc("GET /v1/knowledge", srv.listKBs)
+	mux.HandleFunc("GET /v1/knowledge/{kb}", srv.getKB)
+	mux.HandleFunc("DELETE /v1/knowledge/{kb}", srv.deleteKB)
+	mux.HandleFunc("POST /v1/knowledge/{kb}/documents", srv.addDocs)
+	mux.HandleFunc("GET /v1/knowledge/{kb}/documents", srv.listDocs)
+	mux.HandleFunc("DELETE /v1/knowledge/{kb}/documents/{doc}", srv.deleteDoc)
+	mux.HandleFunc("POST /v1/knowledge/{kb}/reindex", srv.reindexKB)
+	mux.HandleFunc("POST /v1/knowledge/{kb}/search", srv.searchKB)
+	mux.HandleFunc("POST /v1/rag/query", srv.ragQuery)
+	mux.HandleFunc("POST /v1/rag/voice", srv.ragVoice)
 	mux.HandleFunc("GET /v1/conversations/{id}", srv.getConversation)
 	mux.HandleFunc("DELETE /v1/conversations/{id}", srv.deleteConversation)
 	mux.HandleFunc("GET /v1/voices", srv.listVoices)
@@ -118,8 +131,10 @@ func NewHandler(r *router.Router, adminToken string) http.Handler {
 }
 
 type apiServer struct {
-	r     *router.Router
-	admin string
+	r      *router.Router
+	admin  string
+	rag    *rag.Service // knowledge bases; nil when their store could not be opened
+	ragErr string
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

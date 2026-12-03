@@ -18,6 +18,7 @@ Base URL in all examples: `http://localhost:8080`. Machine-readable spec: [`open
 - [Native API](#native-api): `/v1/generate`, `/v1/speak`, `/v1/transcribe`, `/v1/usage`, `/v1/overview`, `/v1/whoami`
 - [Attachments](#attachments-images-pdfs-audio-documents): send files with a chat request
 - [History](#history-saved-requests-and-responses): saved prompts, answers, models and conversations
+- Knowledge bases (RAG): upload documents, search them, get cited answers. Full guide: [RAG.md](RAG.md)
 - [Voices (ElevenLabs)](#voices-elevenlabs): list, clone, delete, per-request voice settings
 - [OpenAI-compatible API](#openai-compatible-api)
 - [Me: tenant self-service](#me-tenant-self-service-v1me)

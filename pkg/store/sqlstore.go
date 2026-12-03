@@ -423,3 +423,7 @@ func (s *SQLStore) DeleteVoice(ctx context.Context, voiceID string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM voices WHERE voice_id=?`, voiceID)
 	return err
 }
+
+// DB returns the database handle, so other packages (pkg/rag) can keep their own
+// tables in the same file.
+func (s *SQLStore) DB() *sql.DB { return s.db }

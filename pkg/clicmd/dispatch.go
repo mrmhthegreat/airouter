@@ -34,6 +34,7 @@ Supports text chat, text-to-speech (TTS) and speech-to-text (STT).
   speak [flags] TEXT                   text → audio (WAV/mp3/opus; use -o to save to a file)
   transcribe [flags] FILE              audio file → text
   history list|show|rm|purge|conversations   saved requests and responses (prompts, answers, models)
+  knowledge create|list|add|docs|rm|search|ask|reindex   your documents as a knowledge base: ask questions, get cited answers
   voice list|clone|rm                  ElevenLabs voices: list, clone from recordings, delete
   serve [-addr :8080]                  run the HTTP API standalone
   provider add|list|rm|enable|disable|reset|set-key|limits|caps|discover|import   (add -tenant ID to act for one user)
@@ -81,6 +82,8 @@ func Dispatch(args []string) error {
 		err = Voice(rest)
 	case "history":
 		err = History(rest)
+	case "knowledge":
+		err = Knowledge(rest)
 	case "transcribe":
 		err = Transcribe(rest)
 	case "serve":

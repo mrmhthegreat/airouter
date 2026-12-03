@@ -11,7 +11,7 @@ Pre-built binaries for Linux, macOS and Windows (amd64 + arm64): `make release` 
 
 ## Contents
 
-[Global options](#global-options) · [ask](#ask) · [history](#history) · [speak](#speak) · [transcribe](#transcribe) · [voice](#voice) · [serve](#serve) · [bootstrap](#bootstrap) · [provider](#provider) · [tenant](#tenant) · [usage](#usage) · [presets](#presets) · [free-pool](#free-pool) · [ollama](#ollama) · [me](#me) · [Environment variables](#environment-variables) · [Exit codes](#exit-codes)
+[Global options](#global-options) · [ask](#ask) · [history](#history) · [knowledge](#knowledge) · [speak](#speak) · [transcribe](#transcribe) · [voice](#voice) · [serve](#serve) · [bootstrap](#bootstrap) · [provider](#provider) · [tenant](#tenant) · [usage](#usage) · [presets](#presets) · [free-pool](#free-pool) · [ollama](#ollama) · [me](#me) · [Environment variables](#environment-variables) · [Exit codes](#exit-codes)
 
 ## Global options
 
@@ -150,6 +150,22 @@ airouter history list -q refund -since 2026-11-01
 airouter history show h_18ec41542e902f2014720a53
 airouter history rm -conversation support-42
 ```
+
+## knowledge
+
+Your documents as a searchable knowledge base; models answer from them with citations. Guide: [RAG.md](RAG.md).
+
+```bash
+airouter knowledge create "Office docs"                 # id: office-docs
+airouter knowledge add office-docs manual.pdf faq.md    # PDF, DOCX, HTML, Markdown, text
+airouter knowledge docs office-docs
+airouter knowledge search office-docs "error ERR-4021"  # the matching chunks
+airouter knowledge ask office-docs "How many days of leave do I get?" [-conversation c1]
+airouter knowledge reindex office-docs -embed-provider gemini-embed   # move to another embedding model
+airouter knowledge rm office-docs [DOC_ID]              # a document, or the whole knowledge base
+```
+
+Flags: `-tenant ID`, `-k N` (chunks), `-mode hybrid|vector|keyword`, `-provider P` (chat), `-json`.
 
 ## transcribe
 
