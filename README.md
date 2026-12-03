@@ -55,6 +55,7 @@ fails over to the next one before your code even notices.
 | [docs/openapi.yaml](docs/openapi.yaml) | OpenAPI 3 spec (import into Postman, Insomnia, or generate clients) |
 | [docs/index.html](docs/index.html) / [docs/swagger.html](docs/swagger.html) | Browsable docs site and Swagger UI, ready for GitHub Pages |
 | [docs/ATTACHMENTS.md](docs/ATTACHMENTS.md) | Send images, PDFs, audio and documents; how models are chosen by capability; text fallback |
+| [docs/RAG.md](docs/RAG.md) | Knowledge bases: upload PDFs, Word, HTML, Markdown; hybrid search; cited answers; voice questions |
 | [docs/HISTORY.md](docs/HISTORY.md) | Saved prompts, answers and models; conversations and memory; privacy, opt-outs, retention |
 | [docs/ELEVENLABS.md](docs/ELEVENLABS.md) | ElevenLabs voices, per-request voice settings, voice cloning, WhatsApp voice notes, tenant isolation of clones |
 | [docs/EMBEDDING.md](docs/EMBEDDING.md) | Use airouter as a Go library (no HTTP), pool-only caps, several processes on one SQLite file |
