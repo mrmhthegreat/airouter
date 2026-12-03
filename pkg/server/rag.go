@@ -165,7 +165,7 @@ func (s *apiServer) addDocs(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			data, err := io.ReadAll(io.LimitReader(f, rag.MaxFileBytes+1))
-			f.Close()
+			_ = f.Close() // read-only multipart handle; the read error below is what matters
 			if err != nil {
 				writeErr(w, 400, err.Error(), nil)
 				return
@@ -299,7 +299,7 @@ func (s *apiServer) ragVoice(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "the audio file is missing (multipart field \"audio\")", nil)
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // read-only multipart handle; the read error below is what matters
 	data, err := io.ReadAll(io.LimitReader(f, 25<<20))
 	if err != nil {
 		writeErr(w, 400, err.Error(), nil)

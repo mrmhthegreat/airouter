@@ -226,7 +226,7 @@ func parseDocx(data []byte) ([]Section, error) {
 		if err != nil {
 			return nil, err
 		}
-		defer rc.Close()
+		defer func() { _ = rc.Close() }() // read-only zip entry: nothing to do with a close error
 		dec := xml.NewDecoder(io.LimitReader(rc, maxDocxXML))
 		var md strings.Builder
 		var para strings.Builder
@@ -313,15 +313,20 @@ func parsePDF(ctx context.Context, data []byte) ([]Section, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer os.Remove(f.Name())
+	defer func() { _ = os.Remove(f.Name()) }() // best-effort cleanup of the temp file
 	if _, err := f.Write(data); err != nil {
-		f.Close()
+		_ = f.Close() // the write error matters more than a close error here
 		return nil, err
 	}
-	f.Close()
+	if err := f.Close(); err != nil { // the data is only flushed on a clean close
+		return nil, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	var out, stderr bytes.Buffer
+	// #nosec G204 -- bin is the resolved path of the constant "pdftotext" (checked
+	// with exec.LookPath above) and the file argument is our own CreateTemp name;
+	// neither is attacker-controlled.
 	cmd := exec.CommandContext(ctx, bin, "-enc", "UTF-8", f.Name(), "-")
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	if err := cmd.Run(); err != nil {

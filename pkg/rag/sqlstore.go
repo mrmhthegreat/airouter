@@ -100,7 +100,7 @@ func (s *SQLStore) ListKBs(ctx context.Context, tenant string) ([]KB, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }() // rows.Err() below reports iteration errors
 	var out []KB
 	for rows.Next() {
 		kb, err := scanKB(rows, tenant)
@@ -182,7 +182,7 @@ func (s *SQLStore) AddDoc(ctx context.Context, tenant, kbid string, d Doc, chunk
 		if err != nil {
 			return err
 		}
-		defer st.Close()
+		defer func() { _ = st.Close() }() // prepared inside the tx: the tx result is what matters
 		for _, c := range chunks {
 			if _, err := st.ExecContext(ctx, tenant, kbid, d.ID, c.Ord, c.Text, c.Page, c.Section, c.Tokens, encodeVec(c.Vec)); err != nil {
 				return err
@@ -200,7 +200,7 @@ func (s *SQLStore) ListDocs(ctx context.Context, tenant, kb string) ([]Doc, erro
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }() // rows.Err() below reports iteration errors
 	var out []Doc
 	for rows.Next() {
 		d := Doc{KBID: kb, TenantID: tenant}
@@ -250,7 +250,7 @@ func (s *SQLStore) Load(ctx context.Context, tenant, kb string) ([]Chunk, int64,
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }() // rows.Err() below reports iteration errors
 	var out []Chunk
 	for rows.Next() {
 		var c Chunk
@@ -277,7 +277,7 @@ func (s *SQLStore) ReplaceVectors(ctx context.Context, tenant, kb, provider, mod
 		if err != nil {
 			return err
 		}
-		defer st.Close()
+		defer func() { _ = st.Close() }() // prepared inside the tx: the tx result is what matters
 		for id, v := range vecs {
 			if _, err := st.ExecContext(ctx, encodeVec(v), id, tenant, kb); err != nil {
 				return err

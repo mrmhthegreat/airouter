@@ -1,21 +1,30 @@
+<div align="center">
+
 # airouter
 
-> One Go binary + library that routes your prompt across many free-tier AI
-> providers (Groq, Gemini, Gemma, OpenRouter, Z.AI GLM, Mistral, SambaNova,
-> Ollama, any OpenAI-compatible URL) and **auto-switches when one hits its
-> limit**. Supports **text chat**, **text-to-speech (TTS)**, and
-> **speech-to-text (STT)** — same failover behaviour for all three.
->
-> 
+**One Go binary + one Go library that routes your prompts across many free-tier AI
+providers — and auto-switches when one hits its rate limit.**
+
+Text chat · Text-to-Speech (TTS) · Speech-to-Text (STT) — same failover behaviour for all three
+
+Groq · Gemini · Gemma · OpenRouter · Z.AI GLM · Mistral · SambaNova · Ollama · any OpenAI-compatible URL
+
 [![CI](https://github.com/mrmhthegreat/airouter/actions/workflows/ci.yml/badge.svg)](https://github.com/mrmhthegreat/airouter/actions/workflows/ci.yml)
 [![Security](https://github.com/mrmhthegreat/airouter/actions/workflows/security.yml/badge.svg)](https://github.com/mrmhthegreat/airouter/actions/workflows/security.yml)
+[![Docs](https://github.com/mrmhthegreat/airouter/actions/workflows/docs.yml/badge.svg)](https://mrmhthegreat.github.io/airouter/)
 [![Release](https://img.shields.io/github/v/release/mrmhthegreat/airouter)](https://github.com/mrmhthegreat/airouter/releases)
 [![Go Reference](https://pkg.go.dev/badge/github.com/mrmhthegreat/airouter.svg)](https://pkg.go.dev/github.com/mrmhthegreat/airouter)
 [![Go Report Card](https://goreportcard.com/badge/github.com/mrmhthegreat/airouter)](https://goreportcard.com/report/github.com/mrmhthegreat/airouter)
-[![Go version](https://img.shields.io/github/go-mod/go-version/mrmhthegreat/airouter)](go.mod)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/mrmhthegreat/airouter)](go.mod)
+[![License](https://img.shields.io/github/license/mrmhthegreat/airouter)](./LICENSE)
+[![Stars](https://img.shields.io/github/stars/mrmhthegreat/airouter?style=flat)](https://github.com/mrmhthegreat/airouter/stargazers)
+[![Forks](https://img.shields.io/github/forks/mrmhthegreat/airouter?style=flat)](https://github.com/mrmhthegreat/airouter/network/members)
+[![Contributors](https://img.shields.io/github/contributors/mrmhthegreat/airouter?style=flat)](https://github.com/mrmhthegreat/airouter/graphs/contributors)
+[![Last Commit](https://img.shields.io/github/last-commit/mrmhthegreat/airouter?style=flat)](https://github.com/mrmhthegreat/airouter/commits)
 
-[Documentation](https://mrmhthegreat.github.io/airouter/) · [CLI](docs/CLI.md) · [API](docs/API.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Documentation](https://mrmhthegreat.github.io/airouter/) · [CLI](docs/CLI.md) · [API](docs/API.md) · [RAG](docs/RAG.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+</div>
 
 `airouter` is for: hobby projects, prototypes, internal tools, hackathons, and
 anyone who wants free LLM access without managing API keys in every script.

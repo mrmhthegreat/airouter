@@ -61,7 +61,12 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
+          # Pin the exact version instead of `latest`: the action's cache key
+          # includes the golangci-lint version, so `latest` silently invalidates
+          # the cache on every upstream release and the job then recompiles the
+          # whole project from scratch (~35s). A pinned version keeps the cache
+          # warm across runs. Bump deliberately when upgrading the linter.
+          version: v2.15.0
           only-new-issues: true
 
   # ---- test (fast; runs first) ----------------------------------

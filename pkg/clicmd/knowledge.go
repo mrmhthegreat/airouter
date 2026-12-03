@@ -93,13 +93,17 @@ func Knowledge(args []string) error {
 			return printJSON(map[string]any{"knowledge": kbs})
 		}
 		tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(tw, "ID\tNAME\tDOCUMENTS\tCHUNKS\tEMBEDDING MODEL")
+		if _, err := fmt.Fprintln(tw, "ID\tNAME\tDOCUMENTS\tCHUNKS\tEMBEDDING MODEL"); err != nil {
+			return err
+		}
 		for _, kb := range kbs {
 			m := kb.Model
 			if m == "" {
 				m = "(set by the first document)"
 			}
-			fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%s\n", kb.ID, kb.Name, kb.Docs, kb.Chunks, m)
+			if _, err := fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%s\n", kb.ID, kb.Name, kb.Docs, kb.Chunks, m); err != nil {
+				return err
+			}
 		}
 		return tw.Flush()
 	case "add":
@@ -145,9 +149,13 @@ func Knowledge(args []string) error {
 			return printJSON(map[string]any{"documents": docs})
 		}
 		tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(tw, "ID\tFILE\tKIND\tCHUNKS\tADDED")
+		if _, err := fmt.Fprintln(tw, "ID\tFILE\tKIND\tCHUNKS\tADDED"); err != nil {
+			return err
+		}
 		for _, d := range docs {
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\n", d.ID, d.Name, d.Kind, d.Chunks, d.CreatedAt.Local().Format("2006-01-02 15:04"))
+			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\n", d.ID, d.Name, d.Kind, d.Chunks, d.CreatedAt.Local().Format("2006-01-02 15:04")); err != nil {
+				return err
+			}
 		}
 		return tw.Flush()
 	case "rm":

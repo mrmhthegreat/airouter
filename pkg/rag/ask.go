@@ -197,8 +197,10 @@ func (s *Service) Voice(ctx context.Context, tenant string, req VoiceRequest) (*
 	}
 	sp, err := s.r.Speak(ctx, types.SpeakRequest{TenantID: tenant, Text: text, Voice: req.Voice, Format: req.Format, Language: req.Language, NoHistory: true})
 	if err != nil {
+		// Speech is best-effort: the spoken answer is optional, the text answer
+		// is not. Report why the audio is missing instead of failing the call.
 		out.SpeechError = err.Error()
-		return out, nil
+		return out, nil //nolint:nilerr // deliberate: the answer is still returned as text
 	}
 	out.Audio, out.ContentType = sp.Audio, sp.ContentType
 	return out, nil
