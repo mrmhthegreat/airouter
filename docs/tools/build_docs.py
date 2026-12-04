@@ -1,6 +1,7 @@
-"""Rebuilds docs/index.html and docs/openapi.json from docs/openapi.yaml.
+"""Rebuilds docs/reference.html and docs/openapi.json from docs/openapi.yaml.
 
 Run from anywhere:  python3 docs/tools/build_docs.py     (needs: pip install pyyaml)
+The landing page (docs/index.html) is hand-written and is not touched by this script.
 Edit the endpoints in openapi.yaml; edit the CLI list (the `cli` list below) when commands change.
 """
 import json, pathlib, yaml
@@ -41,5 +42,5 @@ cli=[
 ]
 def dump(o): return json.dumps(o,separators=(',',':')).replace('</','<\\/')
 t=(HERE / 'index.template.html').read_text(encoding='utf-8').replace('__SPEC__',dump(spec)).replace('__CLI__',dump(cli))
-(DOCS / 'index.html').write_text(t, encoding='utf-8')
-print('wrote docs/index.html', len(t)//1024, 'KB and docs/openapi.json')
+(DOCS / 'reference.html').write_text(t, encoding='utf-8')
+print('wrote docs/reference.html', len(t)//1024, 'KB and docs/openapi.json')

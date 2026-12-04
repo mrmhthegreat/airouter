@@ -64,7 +64,8 @@ fails over to the next one before your code even notices.
 | [docs/API.md](docs/API.md) | Every HTTP endpoint: request body, query params, response shape, status codes |
 | [docs/CLI.md](docs/CLI.md) | Every CLI command and flag, with examples |
 | [docs/openapi.yaml](docs/openapi.yaml) | OpenAPI 3 spec (import into Postman, Insomnia, or generate clients) |
-| [docs/index.html](docs/index.html) / [docs/swagger.html](docs/swagger.html) | Browsable docs site and Swagger UI, ready for GitHub Pages |
+| [docs/index.html](docs/index.html) | Landing page: the site root on GitHub Pages |
+| [docs/reference.html](docs/reference.html) / [docs/swagger.html](docs/swagger.html) | Browsable API and CLI reference (generated from `openapi.yaml`) and Swagger UI |
 | [docs/ATTACHMENTS.md](docs/ATTACHMENTS.md) | Send images, PDFs, audio and documents; how models are chosen by capability; text fallback |
 | [docs/RAG.md](docs/RAG.md) | Knowledge bases: upload PDFs, Word, HTML, Markdown; hybrid search; cited answers; voice questions |
 | [docs/HISTORY.md](docs/HISTORY.md) | Saved prompts, answers and models; conversations and memory; privacy, opt-outs, retention |

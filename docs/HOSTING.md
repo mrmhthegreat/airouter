@@ -4,7 +4,7 @@ There are **two different things** you can host:
 
 | What | Where it can live | Needs a backend? |
 |------|-------------------|------------------|
-| **These docs** (`docs/index.html`, `swagger.html`, `openapi.yaml`) | GitHub Pages (free) | No, static files only |
+| **The site** (`docs/index.html`, `reference.html`, `swagger.html`, `openapi.yaml`) | GitHub Pages (free) | No, static files only |
 | **The airouter server** (the real API, `airouter serve`) | Your PC, a VPS, Docker, Fly.io, Render, ... | Yes, a running Go process with a disk |
 
 GitHub Pages can only serve static files, so it **cannot** run the API. Host the docs on Pages and run the server somewhere else.
@@ -17,12 +17,13 @@ The `docs/` folder is ready to publish. It contains:
 
 ```
 docs/
-  index.html      main docs site (endpoints, CLI, curl examples with live URL/key fields)
+  index.html      landing page (hand-written, edit it directly)
+  reference.html  API + CLI reference with curl examples (generated, do not edit)
   swagger.html    Swagger UI (reads openapi.json)
   openapi.yaml    API spec (source of truth)
   openapi.json    same spec as JSON (used by swagger.html)
   API.md  CLI.md  HOSTING.md   the same docs as Markdown (readable on GitHub)
-  tools/          build_docs.py + index.template.html (rebuilds index.html from openapi.yaml)
+  tools/          build_docs.py + index.template.html (rebuilds reference.html from openapi.yaml)
   ELEVENLABS.md  EMBEDDING.md   voice/cloning guide, Go library + multi-process guide
   .nojekyll       tells GitHub Pages to serve files as they are
 ```
@@ -39,7 +40,8 @@ docs/
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
 4. Choose branch **main** and folder **/docs**, then **Save**.
 5. Wait about a minute. Your site is at:
-   - `https://mrmhthegreat.github.io/airouter/` (docs)
+   - `https://mrmhthegreat.github.io/airouter/` (landing page)
+   - `https://mrmhthegreat.github.io/airouter/reference.html` (API and CLI reference)
    - `https://mrmhthegreat.github.io/airouter/swagger.html` (Swagger UI)
 
 Every push to `main` that changes `docs/` re-publishes automatically.
@@ -76,7 +78,7 @@ Use this if you want the deploy to be a visible workflow run. The file `.github/
 
 ### Keep the docs in sync with the API
 
-`openapi.yaml` is the source of truth. After you change it (or the CLI list inside the script), rebuild `index.html` and `openapi.json` with one command:
+`openapi.yaml` is the source of truth. After you change it (or the CLI list inside the script), rebuild `reference.html` and `openapi.json` with one command:
 
 ```bash
 pip install pyyaml
@@ -192,5 +194,5 @@ Free tiers and their limits change. Check each provider's current pricing page.
 Use its URL in three places:
 
 1. **OpenAI SDKs:** `base_url = https://api.example.com/v1`, `api_key = air_...`
-2. **The docs site:** type the URL in the "Server URL" box on `index.html` (curl examples update) and in the API server box on `swagger.html`.
+2. **The docs site:** type the URL in the "Server URL" box on `reference.html` (curl examples update) and in the API server box on `swagger.html`.
 3. **The CLI from any machine:** `export AIROUTER_URL=https://api.example.com AIROUTER_KEY=air_...` then `airouter me list`.

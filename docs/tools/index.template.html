@@ -54,7 +54,8 @@ th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);verti
 <body>
 <header>
   <button id="menu" aria-label="Menu">☰</button>
-  <b>🔀 airouter</b><span class="sum">docs</span><span class="sp"></span>
+  <b>🔀 airouter</b><span class="sum">reference</span><span class="sp"></span>
+  <a href="./">Home</a>
   <a href="swagger.html">Swagger UI</a>
   <a href="openapi.yaml" download>openapi.yaml</a>
   <a href="https://github.com/mrmhthegreat/airouter">GitHub</a>
@@ -267,7 +268,8 @@ function refreshCurl() {
   });
 }
 $('#menu').onclick = () => $('#nav').classList.toggle('open');
-$('#theme').onclick = () => { const r = document.documentElement; const dark = getComputedStyle(r).getPropertyValue('--bg').trim() === '#0f1318'; r.dataset.theme = dark ? 'light' : 'dark'; };
+$('#theme').onclick = () => { const r = document.documentElement; const dark = getComputedStyle(r).getPropertyValue('--bg').trim() === '#0f1318'; r.dataset.theme = dark ? 'light' : 'dark'; try{localStorage.setItem('airouter-theme', r.dataset.theme)}catch(e){} };
+try{const st=localStorage.getItem('airouter-theme'); if(st) document.documentElement.dataset.theme=st}catch(e){}
 render();
 </script>
 </body>
