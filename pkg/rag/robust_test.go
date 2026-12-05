@@ -282,7 +282,7 @@ func TestRateLimitedBatchIsWaitedFor(t *testing.T) {
 	h := func(w http.ResponseWriter, r *http.Request) {
 		if atomic.AddInt32(&limited, -1) >= 0 {
 			w.Header().Set("Retry-After", "1")
-			http.Error(w, "slow down", 429)
+			http.Error(w, "slow down", http.StatusTooManyRequests)
 			return
 		}
 		inner(w, r)
@@ -515,7 +515,7 @@ func TestPDFReaderNeverPanicsOnDamagedFiles(t *testing.T) {
 }
 
 func TestProtectTurnsPanicsIntoErrors(t *testing.T) {
-	err := protect(func() { var m map[string]int; m["x"] = 1 })
+	err := protect(func() { panic("boom") })
 	if !errors.Is(err, ErrBadInput) {
 		t.Fatalf("got %v", err)
 	}
