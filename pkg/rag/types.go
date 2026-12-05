@@ -12,6 +12,9 @@ package rag
 import (
 	"context"
 	"errors"
+	"fmt"
+	"regexp"
+	"strings"
 	"time"
 )
 
@@ -40,7 +43,63 @@ var (
 	// ErrModelChanged means the embedding model that answered is not the one this
 	// knowledge base was built with, so its vectors cannot be compared.
 	ErrModelChanged = errors.New("the embedding model changed")
+	// ErrDisabled means the operator switched the feature off (adding pages by URL).
+	ErrDisabled = errors.New("this feature is switched off on this server")
 )
+
+// Metadata limits.
+const (
+	maxMetaKeys  = 20
+	maxMetaKey   = 40
+	maxMetaValue = 200
+)
+
+var metaKeyRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
+
+// cleanMeta checks user metadata: at most 20 pairs, keys of letters, digits, _ and -,
+// values up to 200 characters. It returns nil for an empty map.
+func cleanMeta(m map[string]string) (map[string]string, error) {
+	if len(m) == 0 {
+		return nil, nil
+	}
+	if len(m) > maxMetaKeys {
+		return nil, fmt.Errorf("%w: at most %d metadata fields", ErrBadInput, maxMetaKeys)
+	}
+	out := make(map[string]string, len(m))
+	for k, v := range m {
+		if !metaKeyRE.MatchString(k) {
+			return nil, fmt.Errorf("%w: metadata field %q must be 1-%d characters: letters, digits, - or _", ErrBadInput, k, maxMetaKey)
+		}
+		v = strings.TrimSpace(v)
+		if len(v) > maxMetaValue {
+			return nil, fmt.Errorf("%w: metadata value of %q is longer than %d characters", ErrBadInput, k, maxMetaValue)
+		}
+		out[k] = v
+	}
+	return out, nil
+}
+
+func sameMeta(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if bv, ok := b[k]; !ok || bv != v {
+			return false
+		}
+	}
+	return true
+}
+
+// matches reports whether meta has every key=value of filter.
+func matches(meta, filter map[string]string) bool {
+	for k, v := range filter {
+		if got, ok := meta[k]; !ok || got != v {
+			return false
+		}
+	}
+	return true
+}
 
 // KB is a knowledge base: a set of documents whose chunks share one embedding model.
 type KB struct {
@@ -55,6 +114,9 @@ type KB struct {
 	Docs        int       `json:"documents"`
 	Chunks      int       `json:"chunks"`
 	CreatedAt   time.Time `json:"created_at"`
+	// Backend names the external vector database that holds this knowledge base's
+	// vectors ("qdrant"), or is empty when they are stored locally next to the text.
+	Backend string `json:"vector_backend,omitempty"`
 }
 
 // Doc is one ingested file.
@@ -68,6 +130,10 @@ type Doc struct {
 	Hash      string    `json:"hash"`
 	Chunks    int       `json:"chunks"`
 	CreatedAt time.Time `json:"created_at"`
+	// Meta is your own labels for the file (department, year, owner ...), used to
+	// filter searches. Source is the address it was fetched from, when it was added by URL.
+	Meta   map[string]string `json:"meta,omitempty"`
+	Source string            `json:"source,omitempty"`
 }
 
 // Chunk is one searchable piece of a document.
@@ -81,6 +147,8 @@ type Chunk struct {
 	Section string    `json:"section,omitempty"`
 	Tokens  int       `json:"tokens"`
 	Vec     []float32 `json:"-"`
+	// Meta is the metadata of the document the chunk belongs to (filled when loaded).
+	Meta map[string]string `json:"meta,omitempty"`
 }
 
 // Store keeps knowledge bases, documents, chunks and vectors. Every method is
@@ -93,8 +161,9 @@ type Store interface {
 	DeleteKB(ctx context.Context, tenant, id string) error    // with everything in it
 	// PinKB records the embedding model of a knowledge base (first document, or reindex).
 	PinKB(ctx context.Context, tenant, id, provider, model string, dims int) error
-	// AddDoc stores a document with its chunks. replaceID, when set, is deleted in the
-	// same step (re-uploading a file with the same name).
+	// AddDoc stores a document with its chunks and sets the ID of every chunk in the
+	// slice it was given. replaceID, when set, is deleted in the same step
+	// (re-uploading a file with the same name).
 	AddDoc(ctx context.Context, tenant, kb string, d Doc, chunks []Chunk, replaceID string) error
 	ListDocs(ctx context.Context, tenant, kb string) ([]Doc, error)
 	DeleteDoc(ctx context.Context, tenant, kb, doc string) error

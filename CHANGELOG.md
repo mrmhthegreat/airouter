@@ -7,6 +7,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `AIROUTER_RAG=off` turns knowledge bases off; `AIROUTER_RAG_CACHE_MB` sets the search cache size.
+- Knowledge bases: custom labels on files with filtered search, optional reranking, follow-up
+  question rewriting, adding web pages by address (with private-network protection), a built-in
+  PDF reader with OCR for scanned pages (tesseract or a vision model), a Qdrant vector backend, and
+  real token streaming for `/v1/rag/query` (`"stream": true`) and `Request.OnToken`. See `docs/RAG.md`.
 - `airouter version` (also `-v` / `--version`) prints the build version.
 - Release pipeline (`release.yml` + `.goreleaser.yaml`): multi-platform archives,
   `checksums.txt`, build-provenance attestations and a multi-arch image on GHCR.
@@ -17,6 +22,25 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `make lint` and `make cover`.
 
 ### Fixed
+- Knowledge bases: the search cache dropped every knowledge base once 12 were loaded; it now evicts
+  the least recently used one and respects a memory budget (`AIROUTER_RAG_CACHE_MB`). Many searches of
+  a knowledge base that is not loaded yet now share one load.
+- Knowledge bases with Qdrant: replacing a file deleted its earlier copy before the new vectors were
+  stored, so a Qdrant failure lost the file. The earlier copy now stays until the new one is stored.
+- Knowledge bases: a PDF of 15 MB could make the built-in reader decode gigabytes (26 seconds, 37 GB
+  of allocation). Decoded data is now limited per stream and per file, reading has a time limit, and a
+  damaged file cannot crash the caller.
+- Knowledge bases: adding a page by address did not block IPv6 addresses that carry a private IPv4
+  address (NAT64, 6to4, Teredo, IPv4-compatible) or the reserved 192.0.0.0/24 and 198.18.0.0/15.
+- Knowledge bases: a long question or spoken answer was cut at a byte count and could end in half a
+  character, sending invalid UTF-8 to the embedding and speech providers.
+- Knowledge bases: keyword search dropped Hindi and other Indic words (cut at their vowel signs), did not
+  match Arabic/Urdu text with and without short-vowel marks, and treated Chinese, Japanese and Thai
+  sentences as one word.
+- Knowledge bases: a rate-limited or failed embedding batch lost the whole upload; it is now retried,
+  waiting for the provider's retry time when it is short.
+- Knowledge bases: a cancelled search was answered with keywords only instead of an error; `instructions`
+  had no size limit.
 - `-X main.version=…` was a no-op because `main.version` did not exist; release
   binaries now report their real version.
 - Broken Release badge in the README.

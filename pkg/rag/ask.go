@@ -17,6 +17,15 @@ type AskRequest struct {
 	K        int     `json:"k,omitempty"`    // chunks to retrieve (default 6)
 	Mode     string  `json:"mode,omitempty"` // hybrid (default) | vector | keyword
 	MinScore float64 `json:"min_score,omitempty"`
+	// Filter keeps only files whose metadata has every one of these values.
+	Filter map[string]string `json:"filter,omitempty"`
+	// Rerank re-scores the best candidates with a model before answering (one more model call).
+	Rerank         bool   `json:"rerank,omitempty"`
+	RerankProvider string `json:"rerank_provider,omitempty"`
+	// Rewrite makes a follow-up question stand alone before searching ("and for
+	// part-timers?" becomes a full question), using the earlier turns of the
+	// conversation. Unset: on whenever the conversation already has turns. Set false to turn off.
+	Rewrite *bool `json:"rewrite,omitempty"`
 	// MaxContextTokens limits how much retrieved text goes to the model (default 3000).
 	MaxContextTokens int `json:"max_context_tokens,omitempty"`
 	// Instructions are added to the built-in grounded system prompt (tone, language, format).
@@ -50,12 +59,18 @@ type AskResult struct {
 	Grounded  bool       `json:"grounded"` // false when nothing was retrieved and no model was asked
 	Mode      string     `json:"mode"`
 	Degraded  string     `json:"degraded,omitempty"`
-	Provider  string     `json:"provider,omitempty"`
-	Model     string     `json:"model,omitempty"`
-	Tokens    int        `json:"tokens,omitempty"`
-	LatencyMS int64      `json:"latency_ms,omitempty"`
-	ID        string     `json:"id,omitempty"` // history entry id
+	// RewrittenQuery is what was searched when the question was rewritten.
+	RewrittenQuery string `json:"rewritten_query,omitempty"`
+	Reranked       bool   `json:"reranked,omitempty"`
+	RerankNote     string `json:"rerank_note,omitempty"`
+	Provider       string `json:"provider,omitempty"`
+	Model          string `json:"model,omitempty"`
+	Tokens         int    `json:"tokens,omitempty"`
+	LatencyMS      int64  `json:"latency_ms,omitempty"`
+	ID             string `json:"id,omitempty"` // history entry id
 }
+
+const maxInstructionChars = 4000
 
 const groundedPrompt = `You answer questions using only the sources below, which come from the user's own documents.
 
@@ -76,23 +91,67 @@ func attr(s string) string {
 	return strings.NewReplacer(`"`, "'", "\n", " ", "<", "(", ">", ")").Replace(s)
 }
 
+// StreamHandler receives an answer as it is produced. Either function may be nil.
+type StreamHandler struct {
+	// Sources is called once, after the search and before the answer starts.
+	Sources func(AskSources)
+	// Token is called with each piece of the answer as the model writes it.
+	Token func(piece string)
+}
+
+// AskSources is what the answer will be based on, known before the answer text.
+type AskSources struct {
+	Citations      []Citation `json:"citations"`
+	Mode           string     `json:"mode"`
+	Degraded       string     `json:"degraded,omitempty"`
+	RewrittenQuery string     `json:"rewritten_query,omitempty"`
+	Reranked       bool       `json:"reranked,omitempty"`
+	RerankNote     string     `json:"rerank_note,omitempty"`
+}
+
 // Ask retrieves the best chunks and has a chat model answer from them, with citations.
 // The retrieved text goes in the system prompt, so saved history shows just the
 // question and the answer.
 func (s *Service) Ask(ctx context.Context, tenant string, req AskRequest) (*AskResult, error) {
+	return s.AskStream(ctx, tenant, req, StreamHandler{})
+}
+
+// AskStream is Ask that also reports the sources first and the answer piece by
+// piece while the model writes it.
+func (s *Service) AskStream(ctx context.Context, tenant string, req AskRequest, h StreamHandler) (*AskResult, error) {
 	q := strings.TrimSpace(req.Question)
 	if q == "" {
 		return nil, fmt.Errorf("%w: question is required", ErrBadInput)
 	}
-	sr, err := s.Search(ctx, tenant, SearchRequest{KB: req.KB, Query: q, K: req.K, Mode: req.Mode, MinScore: req.MinScore})
+	if len(req.Instructions) > maxInstructionChars {
+		return nil, fmt.Errorf("%w: instructions are longer than %d characters", ErrBadInput, maxInstructionChars)
+	}
+	search := q
+	rewritten := ""
+	if req.Rewrite == nil || *req.Rewrite {
+		if rq, err := s.rewriteQuery(ctx, tenant, req, q); err == nil && rq != q {
+			search, rewritten = rq, rq
+		}
+	}
+	sr, err := s.Search(ctx, tenant, SearchRequest{KB: req.KB, Query: search, K: req.K, Mode: req.Mode, MinScore: req.MinScore,
+		Filter: req.Filter, Rerank: req.Rerank, RerankProvider: req.RerankProvider})
 	if err != nil {
 		return nil, err
 	}
-	out := &AskResult{Mode: sr.Mode, Degraded: sr.Degraded, Citations: []Citation{}}
+	out := &AskResult{Mode: sr.Mode, Degraded: sr.Degraded, Citations: []Citation{}, RewrittenQuery: rewritten, Reranked: sr.Reranked, RerankNote: sr.RerankNote}
+	sources := func() {
+		if h.Sources != nil {
+			h.Sources(AskSources{Citations: out.Citations, Mode: out.Mode, Degraded: out.Degraded, RewrittenQuery: rewritten, Reranked: out.Reranked, RerankNote: out.RerankNote})
+		}
+	}
 	if len(sr.Hits) == 0 {
 		out.Answer = "I could not find anything about this in the documents."
 		if sr.Chunks == 0 {
 			out.Answer = "This knowledge base has no documents yet."
+		}
+		sources()
+		if h.Token != nil {
+			h.Token(out.Answer)
 		}
 		return out, nil
 	}
@@ -118,6 +177,7 @@ func (s *Service) Ask(ctx context.Context, tenant string, req AskRequest) (*AskR
 		used += h.Tokens
 		out.Citations = append(out.Citations, Citation{N: n, File: h.DocName, DocID: h.DocID, Page: h.Page, Section: h.Section, Text: h.Text, Score: h.Score, Cosine: h.Cosine})
 	}
+	sources()
 	system := groundedPrompt
 	if ins := strings.TrimSpace(req.Instructions); ins != "" {
 		system += "\n\nExtra instructions from the user:\n" + ins
@@ -134,7 +194,7 @@ func (s *Service) Ask(ctx context.Context, tenant string, req AskRequest) (*AskR
 	}
 	resp, err := s.r.Generate(ctx, types.Request{
 		TenantID: tenant, System: system, Prompt: q,
-		Provider: req.Provider, MaxTokens: req.MaxTokens, Temperature: req.Temperature,
+		Provider: req.Provider, MaxTokens: req.MaxTokens, Temperature: req.Temperature, OnToken: h.Token,
 		ConversationID: req.ConversationID, HistoryTurns: req.HistoryTurns, NoHistory: req.NoHistory,
 		Metadata: map[string]string{"kb": req.KB, "sources": strings.Join(files, "; ")},
 	})
@@ -192,9 +252,7 @@ func (s *Service) Voice(ctx context.Context, tenant string, req VoiceRequest) (*
 	}
 	out := &VoiceResult{Question: tr.Text, AskResult: ans}
 	text := strings.TrimSpace(speakCleanRE.ReplaceAllString(ans.Answer, ""))
-	if len(text) > 3000 {
-		text = text[:3000]
-	}
+	text = truncRunes(text, 3000)
 	sp, err := s.r.Speak(ctx, types.SpeakRequest{TenantID: tenant, Text: text, Voice: req.Voice, Format: req.Format, Language: req.Language, NoHistory: true})
 	if err != nil {
 		// Speech is best-effort: the spoken answer is optional, the text answer

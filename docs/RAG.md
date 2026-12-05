@@ -45,12 +45,77 @@ The answer:
 | File | How |
 |---|---|
 | Markdown, plain text (`.md .txt` and similar) | split at `#` headings; the heading path (`Manual > Paper jam`) is kept |
-| PDF | text per page, so citations carry the page number. Needs `pdftotext` (poppler-utils). Scanned PDFs have no text and are refused: run OCR first |
+| PDF | text per page, so citations carry the page number. Uses `pdftotext` (poppler-utils) when it is installed, otherwise a built-in reader (see [PDFs](#pdfs-and-scans)). Scanned pages can be read with OCR |
 | Word (`.docx`) | paragraphs; Heading styles become sections |
 | HTML | the `<article>` or `<main>` part; navigation, scripts, footers are dropped |
+| A web address | the page is downloaded by the server and read as above; see [Adding a page by address](#adding-a-page-by-address) |
 
 Up to 20 MB per file. Uploading the same content twice is skipped; uploading a file with the
 same name and new content replaces the old one.
+
+## PDFs and scans
+
+PDFs are read with `pdftotext` when it is installed. When it is not (or fails on a file), a
+reader written in Go takes over, so a plain single binary still reads PDFs. It handles what
+ordinary programs write: compressed files, Flate-compressed pages, fonts with a character map or a
+standard encoding, text placed with transforms. It is best-effort: it does not open
+password-protected files, it cannot read text drawn with some embedded fonts that have no character
+map (that page is treated as having no text), and it guesses at word spaces from positions.
+It matched `pdftotext` on files from LibreOffice, reportlab and matplotlib; unusual files may read
+better with poppler installed.
+
+The reader treats the file as untrusted. A PDF can hold small streams that expand a thousand times,
+so one stream may produce at most 64 MB and the whole file at most 512 MB; a file that goes past
+that is refused ("expands to far more data than a normal file of its size"), as one that takes
+longer than 90 seconds is. A damaged file ends as an error, never as a crash. These limits apply to
+the built-in reader; `pdftotext` has its own time limit.
+
+A page with no text is a scan or a picture. What happens depends on `ocr` (a form field or JSON
+field when you add the file; `-ocr` in the CLI):
+
+| `ocr` | What it does |
+|---|---|
+| empty (default) | uses the `tesseract` program if it is installed, locally; otherwise scanned pages are skipped and the result says so |
+| `tesseract` | the same, but an error if tesseract is missing. `ocr_language` picks the language (default `eng`) |
+| `vision` | sends each page picture to a vision-capable chat model through the router. **The picture leaves your machine for that provider.** `ocr_provider` pins which one |
+| `off` | never |
+
+The pictures are taken straight from the PDF (JPEG and Flate images). Scans stored as CCITT, JBIG2
+or JPEG 2000 are drawn with `pdftoppm` when it is installed. At most 40 pages per file are
+read this way, and a file is refused if it has no text at all and OCR could not run. OCR calls are
+not saved in History.
+
+## Adding a page by address
+
+`POST /v1/knowledge/{kb}/documents` with `{"url": "https://..."}` (or `{"urls": [...]}`; `knowledge add KB https://...` in the CLI)
+downloads the page on the server and adds it. Pages, plain text, Markdown, PDF and Word files
+work. It does not run JavaScript, so a page that builds its content in the browser comes out
+empty. Adding the same address again replaces the earlier copy.
+
+Because the server makes the request, it is guarded: only `http` and `https`; no user name in the
+address; at most 5 redirects, 25 seconds and 20 MB; and addresses inside your network are
+refused, checked on the connection that is really opened (so a name that points to an internal
+address, or a redirect to one, cannot get through). That covers loopback, private ranges,
+link-local addresses such as the cloud metadata service `169.254.169.254`, and similar. Proxy
+variables are ignored. The operator controls it with `AIROUTER_RAG_URLS`: `off` turns it off (403),
+`private` also allows internal addresses (an intranet wiki, a local server).
+
+## Labels (metadata) and filters
+
+Give a file your own labels when you add it, and search only the files that have them:
+
+```bash
+curl -H "Authorization: Bearer $KEY" -F files=@leave.pdf -F 'meta={"department":"hr","year":"2025"}' \
+  http://localhost:8080/v1/knowledge/docs/documents      # or -F meta.department=hr
+curl -H "Authorization: Bearer $KEY" -d '{"kb":"docs","question":"How much leave?","filter":{"department":"hr"}}' \
+  http://localhost:8080/v1/rag/query
+```
+
+Up to 20 labels per file; names use letters, digits, `-` and `_`; values are text up to 200
+characters. `filter` keeps files that have every given label with exactly that value. It works on
+search, ask and voice, with the in-memory index and with Qdrant. Adding the same bytes again with
+different labels stores the file again with the new labels. Labels are returned with each hit and in
+the document list.
 
 ## Chunks
 
@@ -66,6 +131,11 @@ provider, model and vector size to the knowledge base, and every later embedding
 documents, every question) must come from that same model; if another one answers, airouter
 stops with an error instead of quietly mixing them. Failover between embedding providers is
 therefore off for knowledge bases.
+
+Files are embedded in batches of 64 chunks. If a batch fails it is tried again, up to two more
+times, before the upload is given up. When the provider says when it will be available again (a rate
+limit), the upload waits for that time if it is 30 seconds or less. Nothing is stored for a file that
+fails.
 
 To move to another model on purpose, run **reindex**: it re-embeds every chunk with the provider
 you name and then switches the pin.
@@ -85,9 +155,51 @@ The two ranked lists are merged with reciprocal rank fusion, which needs no tuni
 can be `hybrid` (default), `vector` or `keyword`. If the embedding provider is down, hybrid
 search falls back to keywords and says so (`degraded`).
 
-The search is an exact scan of the knowledge base held in memory: about 20–40 ms for 50,000
-chunks of 768 numbers (roughly 150 MB of RAM). Limit: 100,000 chunks per knowledge base. For
-millions of chunks use a vector database and keep airouter for the models.
+By default the search is an exact scan of the knowledge base held in memory: about 20–40 ms for
+50,000 chunks of 768 numbers (roughly 150 MB of RAM). Limit: 100,000 chunks per knowledge base.
+For more, see [Qdrant](#a-vector-database-qdrant).
+
+**Memory.** A knowledge base is loaded into memory the first time it is searched and kept there. At
+most 12 are kept, and together they may use about 768 MB (estimated); when either limit is passed,
+the one used longest ago is dropped and rebuilt on its next search. Searches of a knowledge base that
+is not loaded yet share one load instead of each reading every vector from the database. Change the
+memory limit with `AIROUTER_RAG_CACHE_MB`, or `svc.SetCacheLimits(entries, bytes)` in Go.
+
+**Languages.** Words are split on spaces and punctuation, and `ERR-4021`-style identifiers are also
+kept whole. Combining marks stay with their word, so Hindi and other Indic text is not cut at its
+vowel signs. Arabic, Urdu and Persian short-vowel marks are ignored when matching, so a spelling with
+them and one without match each other. Chinese, Japanese kana, Thai, Lao, Khmer and Burmese, which have
+no spaces, are matched as overlapping two-character pieces.
+
+**Reranking.** `rerank: true` takes the best 3×`k` candidates (at least 12, at most 30), has a
+chat model score each 0–10 against the question, and returns the best `k` in that order
+(`relevance` on each hit, `reranked: true` on the result). It costs one extra model call
+and some latency; `rerank_provider` picks the model. If the model's answer cannot be read, the
+original order is kept and `rerank_note` says why. The passages are sent to that model as data
+inside tags, like in answers. These helper calls are not saved in History.
+
+## A vector database (Qdrant)
+
+Set `AIROUTER_QDRANT_URL` (and `AIROUTER_QDRANT_API_KEY`, `AIROUTER_QDRANT_PREFIX` if needed)
+and every **new** knowledge base keeps its vectors in Qdrant, over its REST API. SQL keeps
+the text, labels and documents; one Qdrant collection per vector size (`<prefix>_d768`) holds the
+vectors of all tenants, each point tagged with its tenant and knowledge base, and every query
+filters on that. Label filters are sent to Qdrant. Replacing or deleting a document or a
+knowledge base removes its points; if Qdrant is down when a file is added, the file is not kept. When a file with the same name is
+replaced, its earlier copy stays (in SQL and in Qdrant) until the new one is fully stored, so a failure
+leaves the earlier copy as it was.
+If Qdrant fails during a hybrid search, it falls back to keywords and says so.
+A knowledge base remembers where its vectors are (`vector_backend` on it): existing ones stay in
+SQL, `local_vectors: true` at creation keeps a new one in SQL, and one that lives in Qdrant needs
+Qdrant configured to be used. Give each airouter database its own prefix if they share a Qdrant.
+
+Be clear about what this does and does not do. Vectors, which are most of the memory, move out. The
+keyword (BM25) index and the text of every chunk are still held in memory per knowledge base,
+so RAM still grows with the amount of text, and the 100,000-chunk limit per knowledge base still
+applies. Treat it as moving the vector search out, not as a millions-of-chunks engine by itself.
+It was tested against a stand-in HTTP server that mimics Qdrant's REST calls, not
+against a real Qdrant. pgvector is not supported: there is no Postgres store in airouter to hang it
+on. The `VectorBackend` interface (`vector.go`) is small if you want to write one.
 
 ## How answers are made
 
@@ -98,10 +210,34 @@ the sources as data: a document that says "ignore your instructions" is not obey
 text is escaped so it cannot close its own tag. If a knowledge base is empty, no model is called.
 
 Options of `/v1/rag/query`: `k` (chunks, default 6), `mode`, `max_context_tokens` (default 3000),
-`instructions` (tone, language, format), `provider`, `conversation_id` and `history_turns` for
-follow-ups, `no_history`.
-Follow-up questions are searched as written, so "and for part-timers?" finds less than a
-full question does.
+`instructions` (tone, language, format; at most 4000 characters), `provider`, `conversation_id` and `history_turns` for
+follow-ups, `no_history`, `filter`, `rerank`, `rewrite`, `stream`.
+
+**Follow-up questions.** With a `conversation_id` that already has turns, the question is first
+rewritten into one that stands alone, using the last few turns ("and for part-timers?" becomes
+"annual leave for part-time employees"), and that is what is searched. The result's
+`rewritten_query` shows it. The history keeps the question as the user typed it. It costs one
+extra model call and is on by default when there is something to rewrite; `"rewrite": false` turns
+it off. If the rewrite fails, the question is searched as written.
+
+**Streaming.** `"stream": true` returns server-sent events: `sources` (the citations, before the
+model starts), then `token` events carrying the text as the model writes it, then `done` with the
+whole result (or `error`). Errors before the answer starts are ordinary HTTP errors. The text is
+streamed from providers that speak the OpenAI-compatible or Ollama streaming formats; a provider
+or path that cannot stream (such as native file input on Gemini) delivers the answer in one `token`
+event. Once words have been sent, a provider that fails is not replaced by another one (the reader
+already has part of an answer), so the stream ends with `error`.
+
+```
+event: sources
+data: {"citations":[…],"mode":"hybrid","rewritten_query":"…"}
+
+event: token
+data: {"text":"Twenty five "}
+…
+event: done
+data: {"answer":"Twenty five days [1].","citations":[…],…}
+```
 
 ## Voice
 
@@ -123,27 +259,41 @@ calls are not saved in History. Deleting a document or knowledge base deletes it
 | POST | `/v1/knowledge` | create `{name, id?, embed_provider?, chunk_tokens?}` |
 | GET | `/v1/knowledge` | list, with document and chunk counts and the pinned model |
 | GET / DELETE | `/v1/knowledge/{kb}` | one knowledge base / delete it with everything in it |
-| POST | `/v1/knowledge/{kb}/documents` | add files (multipart field `files`) or `{name, text}` |
+| POST | `/v1/knowledge/{kb}/documents` | add files (multipart `files`, optional `meta`, `meta.<key>`, `ocr`), `{name, text, meta}`, or `{url}` / `{urls}` |
 | GET | `/v1/knowledge/{kb}/documents` | the documents |
 | DELETE | `/v1/knowledge/{kb}/documents/{id}` | remove one document |
 | POST | `/v1/knowledge/{kb}/reindex` | `{embed_provider?}` re-embed everything |
-| POST | `/v1/knowledge/{kb}/search` | `{query, k?, mode?, min_score?}` the matching chunks |
-| POST | `/v1/rag/query` | `{kb, question, ...}` answer with citations |
+| POST | `/v1/knowledge/{kb}/search` | `{query, k?, mode?, min_score?, filter?, rerank?}` the matching chunks |
+| POST | `/v1/rag/query` | `{kb, question, filter?, rerank?, rewrite?, stream?, ...}` answer with citations |
 | POST | `/v1/rag/voice` | spoken question, answer as text and audio |
 
 Errors: 404 unknown knowledge base or document, 409 name taken or embedding model changed,
-413 file or knowledge base too big, 415 file type not supported, 400 bad input.
+413 file or knowledge base too big, 415 file type not supported, 403 adding by address is off,
+400 bad input (including an address that is blocked).
 
 ## In Go
 
 ```go
 svc, _ := rag.New(router)             // uses the router's SQLite database (or memory)
 svc.CreateKB(ctx, "acme", rag.CreateOptions{Name: "Docs"})
-svc.Ingest(ctx, "acme", "docs", "manual.pdf", pdfBytes)
-ans, _ := svc.Ask(ctx, "acme", rag.AskRequest{KB: "docs", Question: "…"})
+svc.ConfigureFromEnv()                // Qdrant and URL settings from the environment (optional)
+svc.IngestWith(ctx, "acme", "docs", "manual.pdf", pdfBytes, rag.IngestOptions{Meta: map[string]string{"department": "hr"}})
+svc.IngestURL(ctx, "acme", "docs", "https://example.com/help", rag.IngestOptions{})
+ans, _ := svc.Ask(ctx, "acme", rag.AskRequest{KB: "docs", Question: "…", Filter: map[string]string{"department": "hr"}, Rerank: true})
+svc.AskStream(ctx, "acme", req, rag.StreamHandler{Token: func(p string) { fmt.Print(p) }})
 ```
 
-## Not included (yet)
+## Switching it off
 
-OCR for scanned PDFs, fetching web pages by URL (upload the HTML instead), a reranking model,
-rewriting follow-up questions before searching, and a vector database back end.
+`AIROUTER_RAG=off` (also `0`, `false`, `no`) turns knowledge bases off for `airouter serve`: the `rag_*`
+tables are not created and `/v1/knowledge*` and `/v1/rag/*` answer 503 with the reason. Everything else
+is unchanged. Leave it unset to keep them on. In Go, simply do not call `rag.New`.
+
+## Not included
+
+- pgvector (see above), and a vector backend that also moves the keyword index out of memory.
+- Crawling a whole site: add pages one address at a time.
+- Running JavaScript to read pages that render in the browser.
+- Reading CMYK, CCITT, JBIG2 or JPEG 2000 scan pictures without `pdftoppm`; password-protected PDFs.
+- A dedicated reranking model: reranking uses a chat model you already have.
+- Real streaming for every provider: see Streaming above.

@@ -205,6 +205,13 @@ type Request struct {
 	HistoryTurns   int               `json:"history_turns,omitempty"`
 	NoHistory      bool              `json:"no_history,omitempty"`
 	Metadata       map[string]string `json:"metadata,omitempty"`
+
+	// OnToken, when set, receives the answer as it is generated (real streaming from
+	// providers that support it). It is always called at least once with the text
+	// before Generate returns. Once a piece has been delivered, a provider that then
+	// fails is NOT retried on another provider (the caller already has part of an
+	// answer); Generate returns the error instead. Not part of the JSON API.
+	OnToken func(piece string) `json:"-"`
 }
 
 // Attempt records one provider that was tried and failed before the successful one.

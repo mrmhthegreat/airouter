@@ -107,9 +107,11 @@ func (m *MemoryStore) AddDoc(_ context.Context, tenant, kbid string, d Doc, chun
 		d.CreatedAt = time.Now()
 	}
 	m.docs[k][d.ID] = d
-	for _, c := range chunks {
+	for i := range chunks {
 		m.next++
-		c.ID, c.DocID, c.DocName = m.next, d.ID, d.Name
+		chunks[i].ID = m.next
+		c := chunks[i]
+		c.DocID, c.DocName = d.ID, d.Name
 		c.Vec = append([]float32(nil), c.Vec...)
 		m.chunks[k] = append(m.chunks[k], c)
 	}
@@ -170,6 +172,7 @@ func (m *MemoryStore) Load(_ context.Context, tenant, kb string) ([]Chunk, int64
 	out := make([]Chunk, len(m.chunks[k]))
 	for i, c := range m.chunks[k] {
 		c.Vec = append([]float32(nil), c.Vec...) // the index normalizes its own copy
+		c.Meta = m.docs[k][c.DocID].Meta
 		out[i] = c
 	}
 	return out, m.kbs[k].Rev, nil

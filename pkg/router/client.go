@@ -140,6 +140,13 @@ func (r *Router) callProvider(ctx context.Context, p types.ProviderConfig, msgs 
 		}
 	}
 
+	stream := req.OnToken != nil
+	if stream {
+		body["stream"] = true
+		if p.Kind != "ollama" && isOpenAI(p) {
+			body["stream_options"] = map[string]any{"include_usage": true}
+		}
+	}
 	raw, _ := json.Marshal(body)
 	callCtx, cancel := context.WithTimeout(ctx, r.attemptTimeout)
 	defer cancel()
@@ -157,6 +164,10 @@ func (r *Router) callProvider(ctx context.Context, p types.ProviderConfig, msgs 
 		return "", 0, nil, handled, err
 	}
 	defer resp.Body.Close()
+	if stream && resp.StatusCode/100 == 2 {
+		text, tokens, err := readStream(resp.Body, p.Kind == "ollama", req.OnToken)
+		return text, tokens, resp.Header, handled, err
+	}
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if resp.StatusCode/100 != 2 {
 		return "", 0, resp.Header, handled, &types.HTTPError{Code: resp.StatusCode, Body: string(data),

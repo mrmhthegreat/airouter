@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"text/tabwriter"
 
@@ -19,11 +20,13 @@ import (
 //
 //	knowledge create NAME [-embed-provider P] [-chunk-tokens 400]
 //	knowledge list
-//	knowledge add KB FILE...             PDF, DOCX, HTML, Markdown, text
+//	knowledge add KB FILE|URL...         PDF, DOCX, HTML, Markdown, text, or a web page address
+//	                                     [-meta key=value]... [-ocr tesseract|vision|off]
 //	knowledge docs KB
 //	knowledge rm KB [DOC_ID]             a document, or (without DOC_ID) the whole knowledge base
 //	knowledge search KB QUESTION...      the best matching chunks
-//	knowledge ask KB QUESTION...         an answer with citations
+//	knowledge ask KB QUESTION...         an answer with citations, written word by word
+//	                                     [-filter key=value]... [-rerank] [-no-rewrite] [-no-stream]
 //	knowledge reindex KB [-embed-provider P]   re-embed everything (to change the embedding model)
 func Knowledge(args []string) error {
 	if len(args) == 0 {
@@ -40,6 +43,16 @@ func Knowledge(args []string) error {
 	provider := fs.String("provider", "", "(ask) chat provider to use")
 	conversation := fs.String("conversation", "", "(ask) conversation id, so follow-up questions have context")
 	asJSON := fs.Bool("json", false, "JSON output")
+	meta := map[string]string{}
+	fs.Func("meta", "(add) a label for the file, key=value; repeat for several", func(v string) error { return kv(meta, v) })
+	filter := map[string]string{}
+	fs.Func("filter", "(search, ask) only files with this label, key=value; repeat for several", func(v string) error { return kv(filter, v) })
+	rerank := fs.Bool("rerank", false, "(search, ask) have a model re-score the best matches (one more model call)")
+	noRewrite := fs.Bool("no-rewrite", false, "(ask) do not rewrite follow-up questions before searching")
+	noStream := fs.Bool("no-stream", false, "(ask) print the answer when it is complete instead of as it is written")
+	ocr := fs.String("ocr", "", "(add) scanned PDF pages: tesseract (default when installed), vision (a vision model; pictures go to that provider) or off")
+	ocrLang := fs.String("ocr-lang", "", "(add) tesseract language, default eng")
+	localVectors := fs.Bool("local-vectors", false, "(create) keep vectors in the database even when Qdrant is configured")
 	_ = parseInterspersed(fs, rest)
 
 	r, err := OpenRouter(*db)
@@ -50,6 +63,7 @@ func Knowledge(args []string) error {
 	if err != nil {
 		return err
 	}
+	svc.ConfigureFromEnv()
 	ctx := context.Background()
 	printJSON := func(v any) error {
 		enc := json.NewEncoder(os.Stdout)
@@ -75,7 +89,7 @@ func Knowledge(args []string) error {
 		if err := need(1, "knowledge create NAME"); err != nil {
 			return err
 		}
-		kb, err := svc.CreateKB(ctx, *tenant, rag.CreateOptions{Name: strings.Join(fs.Args(), " "), EmbedProvider: *embedProvider, ChunkTokens: *chunkTokens})
+		kb, err := svc.CreateKB(ctx, *tenant, rag.CreateOptions{Name: strings.Join(fs.Args(), " "), EmbedProvider: *embedProvider, ChunkTokens: *chunkTokens, LocalVectors: *localVectors})
 		if err != nil {
 			return err
 		}
@@ -111,14 +125,18 @@ func Knowledge(args []string) error {
 			return err
 		}
 		failed := 0
+		opts := rag.IngestOptions{Meta: meta, OCR: *ocr, OCRLanguage: *ocrLang}
 		for _, path := range fs.Args()[1:] {
-			data, err := os.ReadFile(path)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "%s: %v\n", path, err)
-				failed++
-				continue
+			var res *rag.IngestResult
+			var err error
+			if strings.HasPrefix(path, "http://") || strings.HasPrefix(path, "https://") {
+				res, err = svc.IngestURL(ctx, *tenant, fs.Arg(0), path, opts)
+			} else {
+				var data []byte
+				if data, err = os.ReadFile(path); err == nil {
+					res, err = svc.IngestWith(ctx, *tenant, fs.Arg(0), path, data, opts)
+				}
 			}
-			res, err := svc.Ingest(ctx, *tenant, fs.Arg(0), path, data)
 			switch {
 			case err != nil:
 				fmt.Fprintf(os.Stderr, "%s: %v\n", path, err)
@@ -131,6 +149,9 @@ func Knowledge(args []string) error {
 					verb = "replaced"
 				}
 				fmt.Printf("%s: %s, %d chunks\n", path, verb, res.Chunks)
+				if res.Note != "" {
+					fmt.Printf("  note: %s\n", res.Note)
+				}
 			}
 		}
 		if failed > 0 {
@@ -149,11 +170,16 @@ func Knowledge(args []string) error {
 			return printJSON(map[string]any{"documents": docs})
 		}
 		tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "ID\tFILE\tKIND\tCHUNKS\tADDED"); err != nil {
+		if _, err := fmt.Fprintln(tw, "ID\tFILE\tKIND\tCHUNKS\tADDED\tLABELS"); err != nil {
 			return err
 		}
 		for _, d := range docs {
-			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\n", d.ID, d.Name, d.Kind, d.Chunks, d.CreatedAt.Local().Format("2006-01-02 15:04")); err != nil {
+			var labels []string
+			for k, v := range d.Meta {
+				labels = append(labels, k+"="+v)
+			}
+			sort.Strings(labels)
+			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\t%s\n", d.ID, d.Name, d.Kind, d.Chunks, d.CreatedAt.Local().Format("2006-01-02 15:04"), strings.Join(labels, " ")); err != nil {
 				return err
 			}
 		}
@@ -170,7 +196,7 @@ func Knowledge(args []string) error {
 		if err := need(2, "knowledge search KB QUESTION..."); err != nil {
 			return err
 		}
-		res, err := svc.Search(ctx, *tenant, rag.SearchRequest{KB: fs.Arg(0), Query: strings.Join(fs.Args()[1:], " "), K: *k, Mode: *mode})
+		res, err := svc.Search(ctx, *tenant, rag.SearchRequest{KB: fs.Arg(0), Query: strings.Join(fs.Args()[1:], " "), K: *k, Mode: *mode, Filter: filter, Rerank: *rerank})
 		if err != nil {
 			return err
 		}
@@ -198,14 +224,35 @@ func Knowledge(args []string) error {
 		if err := need(2, "knowledge ask KB QUESTION..."); err != nil {
 			return err
 		}
-		res, err := svc.Ask(ctx, *tenant, rag.AskRequest{KB: fs.Arg(0), Question: strings.Join(fs.Args()[1:], " "), K: *k, Mode: *mode, Provider: *provider, ConversationID: *conversation})
+		req := rag.AskRequest{KB: fs.Arg(0), Question: strings.Join(fs.Args()[1:], " "), K: *k, Mode: *mode, Provider: *provider,
+			ConversationID: *conversation, Filter: filter, Rerank: *rerank}
+		if *noRewrite {
+			off := false
+			req.Rewrite = &off
+		}
+		streaming := !*asJSON && !*noStream
+		h := rag.StreamHandler{}
+		if streaming {
+			h.Token = func(p string) { fmt.Print(p) }
+		}
+		res, err := svc.AskStream(ctx, *tenant, req, h)
 		if err != nil {
 			return err
 		}
 		if *asJSON {
 			return printJSON(res)
 		}
-		fmt.Println(res.Answer)
+		if streaming {
+			fmt.Println()
+		} else {
+			fmt.Println(res.Answer)
+		}
+		if res.RewrittenQuery != "" {
+			fmt.Fprintln(os.Stderr, "searched for:", res.RewrittenQuery)
+		}
+		if res.RerankNote != "" {
+			fmt.Fprintln(os.Stderr, "note:", res.RerankNote)
+		}
 		if res.Degraded != "" {
 			fmt.Fprintln(os.Stderr, "note:", res.Degraded)
 		}
@@ -232,4 +279,14 @@ func Knowledge(args []string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown knowledge command %q (create|list|add|docs|rm|search|ask|reindex)", sub)
+}
+
+// kv adds one key=value pair to m.
+func kv(m map[string]string, v string) error {
+	k, val, ok := strings.Cut(v, "=")
+	if !ok || strings.TrimSpace(k) == "" {
+		return fmt.Errorf("%q is not key=value", v)
+	}
+	m[strings.TrimSpace(k)] = val
+	return nil
 }

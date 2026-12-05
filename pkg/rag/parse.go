@@ -8,26 +8,29 @@ import (
 	"fmt"
 	"html"
 	"io"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 	"unicode/utf8"
 )
 
 // Extract turns an uploaded file into text sections (with pages and headings) and
-// says what kind of file it was. It needs no external service; PDFs use the
-// pdftotext tool (poppler-utils) when it is installed.
+// says what kind of file it was. It needs no external service. PDFs are read with
+// pdftotext (poppler-utils) when it is installed and otherwise by a built-in reader.
 func Extract(ctx context.Context, name string, data []byte) (kind string, secs []Section, err error) {
 	if len(data) == 0 {
 		return "", nil, fmt.Errorf("%w: %s is empty", ErrBadInput, name)
 	}
 	switch ext := strings.ToLower(filepath.Ext(name)); {
 	case ext == ".pdf" || bytes.HasPrefix(data, []byte("%PDF-")):
-		secs, err = parsePDF(ctx, data)
-		return "pdf", secs, err
+		pr, err := readPDF(ctx, data)
+		if err != nil {
+			return "pdf", nil, err
+		}
+		if len(pr.Secs) == 0 {
+			return "pdf", nil, fmt.Errorf("%w: this PDF has no text layer (a scan?). Turn on OCR (install tesseract, or ask for ocr=vision) or run OCR on it first", ErrBadInput)
+		}
+		return "pdf", pr.Secs, nil
 	case ext == ".docx" || (len(data) > 4 && bytes.HasPrefix(data, []byte("PK\x03\x04")) && ext != ".zip" && ext != ".xlsx" && ext != ".pptx" && looksDocx(data)):
 		secs, err = parseDocx(data)
 		return "docx", secs, err
@@ -299,42 +302,4 @@ func headingLevel(style string) int {
 		}
 	}
 	return 0
-}
-
-// ----- pdf ------------------------------------------------------------------
-
-// parsePDF runs pdftotext (poppler-utils) and keeps the page numbers.
-func parsePDF(ctx context.Context, data []byte) ([]Section, error) {
-	bin, err := exec.LookPath("pdftotext")
-	if err != nil {
-		return nil, fmt.Errorf("%w: reading PDFs needs the pdftotext tool (install poppler-utils); or upload the text as .txt or .md", ErrUnsupported)
-	}
-	f, err := os.CreateTemp("", "airouter-rag-*.pdf")
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = os.Remove(f.Name()) }() // best-effort cleanup of the temp file
-	if _, err := f.Write(data); err != nil {
-		_ = f.Close() // the write error matters more than a close error here
-		return nil, err
-	}
-	if err := f.Close(); err != nil { // the data is only flushed on a clean close
-		return nil, err
-	}
-	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
-	defer cancel()
-	var out, stderr bytes.Buffer
-	// #nosec G204 -- bin is the resolved path of the constant "pdftotext" (checked
-	// with exec.LookPath above) and the file argument is our own CreateTemp name;
-	// neither is attacker-controlled.
-	cmd := exec.CommandContext(ctx, bin, "-enc", "UTF-8", f.Name(), "-")
-	cmd.Stdout, cmd.Stderr = &out, &stderr
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("%w: pdftotext could not read this PDF: %s", ErrBadInput, strings.TrimSpace(stderr.String()))
-	}
-	secs := splitPages(out.String())
-	if len(secs) == 0 {
-		return nil, fmt.Errorf("%w: this PDF has no text layer (a scan?); run OCR on it first", ErrBadInput)
-	}
-	return secs, nil
 }

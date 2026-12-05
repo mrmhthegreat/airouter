@@ -158,14 +158,21 @@ Your documents as a searchable knowledge base; models answer from them with cita
 ```bash
 airouter knowledge create "Office docs"                 # id: office-docs
 airouter knowledge add office-docs manual.pdf faq.md    # PDF, DOCX, HTML, Markdown, text
+airouter knowledge add office-docs https://example.com/help -meta department=hr   # a web page, with a label
+airouter knowledge add office-docs scan.pdf -ocr tesseract                         # read a scanned PDF
 airouter knowledge docs office-docs
 airouter knowledge search office-docs "error ERR-4021"  # the matching chunks
-airouter knowledge ask office-docs "How many days of leave do I get?" [-conversation c1]
+airouter knowledge ask office-docs "How many days of leave do I get?" [-conversation c1] [-filter department=hr] [-rerank]
 airouter knowledge reindex office-docs -embed-provider gemini-embed   # move to another embedding model
 airouter knowledge rm office-docs [DOC_ID]              # a document, or the whole knowledge base
 ```
 
-Flags: `-tenant ID`, `-k N` (chunks), `-mode hybrid|vector|keyword`, `-provider P` (chat), `-json`.
+Flags: `-tenant ID`, `-k N` (chunks), `-mode hybrid|vector|keyword`, `-provider P` (chat), `-json`,
+`-meta key=value` (add; repeatable), `-filter key=value` (search, ask; repeatable), `-rerank`,
+`-no-rewrite` (ask: do not rewrite follow-ups; with `-conversation` they are rewritten by default),
+`-no-stream` (ask: wait for the whole answer instead of printing it as it is written),
+`-ocr tesseract|vision|off`, `-ocr-lang`, `-local-vectors` (create). `AIROUTER_QDRANT_URL` and
+`AIROUTER_RAG_URLS` apply to the CLI too.
 
 ## transcribe
 
@@ -405,6 +412,10 @@ airouter me update -name Alice -tz Asia/Karachi
 | `AIROUTER_ALLOW_TENANT_URLS` | `serve` | `1` = same as `-allow-tenant-urls`. |
 | `AIROUTER_HISTORY` | CLI, `serve` | `off` / `0` / `false` turns history saving off (default: on). |
 | `AIROUTER_HISTORY_RETENTION` | CLI, `serve` | Delete saved history older than this, e.g. `90d`, `2w`, `36h`. |
+| `AIROUTER_QDRANT_URL`, `AIROUTER_QDRANT_API_KEY`, `AIROUTER_QDRANT_PREFIX` | `knowledge`, `serve` | Keep the vectors of new knowledge bases in a Qdrant server. See [RAG.md](RAG.md#a-vector-database-qdrant). |
+| `AIROUTER_RAG` | `serve` | `off` / `0` / `false` / `no` turns knowledge bases off (default: on). See [RAG.md](RAG.md#switching-it-off). |
+| `AIROUTER_RAG_CACHE_MB` | `knowledge`, `serve` | Memory the knowledge-base search cache may use (default 768). |
+| `AIROUTER_RAG_URLS` | `knowledge`, `serve` | `off` turns off adding web pages by address; `private` also allows addresses inside your network. |
 | `AIROUTER_URL`, `AIROUTER_KEY` | `me` | Server URL and tenant key. |
 | `GROQ_API_KEY`, `GEMINI_API_KEY`, `ELEVENLABS_API_KEY`, `OPENROUTER_API_KEY`, `ZAI_API_KEY`, `MISTRAL_API_KEY`, `SAMBANOVA_API_KEY`, `OPENAI_API_KEY`, `HF_TOKEN` | `bootstrap`, providers | Provider keys (optional if stored in the DB). |
 | `OLLAMA_HOST` | Ollama | Ollama endpoint (default `http://localhost:11434`). |

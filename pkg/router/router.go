@@ -291,6 +291,12 @@ func (r *Router) generate(ctx context.Context, req types.Request) (*types.Respon
 		return nil, types.ErrNoProviders
 	}
 
+	// Streaming: remember whether any text reached the caller. After that, a failing
+	// provider cannot be swapped for another one (the caller holds half an answer).
+	emitted := false
+	if onToken := req.OnToken; onToken != nil {
+		req.OnToken = func(piece string) { emitted = true; onToken(piece) }
+	}
 	var attempts []types.Attempt
 	failed := map[int64]bool{}
 	wait := r.maxWait
@@ -385,12 +391,19 @@ func (r *Router) generate(ctx context.Context, req types.Request) (*types.Respon
 		_ = r.store.AddUsage(ctx, req.TenantID, picked.cfg.ID, dayOf(picked.cfg, now), 1, tokens, errs)
 		if err == nil {
 			picked.state.markSuccess()
+			if req.OnToken != nil && !emitted { // a provider path that cannot stream (e.g. native file input)
+				req.OnToken(out.Text)
+			}
 			out.LatencyMS = r.now().Sub(start).Milliseconds()
 			out.Attempts = attempts
 			return out, nil
 		}
 		if ctx.Err() != nil {
 			return nil, timedOut()
+		}
+		if emitted {
+			attempts = append(attempts, types.Attempt{Provider: picked.cfg.Name, Error: err.Error(), Kind: "stream"})
+			return nil, fmt.Errorf("%s stopped in the middle of the answer: %w", picked.cfg.Name, err)
 		}
 		if set.has() && attachmentRefusal(err) {
 			// The model cannot take a kind of file we sent it natively. Remember that for a few

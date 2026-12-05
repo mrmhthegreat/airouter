@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -37,7 +38,37 @@ func NewSQLStore(db *sql.DB) (*SQLStore, error) {
 	if _, err := db.Exec(sqlSchema); err != nil {
 		return nil, fmt.Errorf("rag: migrate: %w", err)
 	}
+	// Columns added after the first release. Each is added once; a database that
+	// already has one answers "duplicate column", which is fine.
+	for _, q := range []string{
+		`ALTER TABLE rag_docs ADD COLUMN meta TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE rag_docs ADD COLUMN source TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE rag_kbs ADD COLUMN vstore TEXT NOT NULL DEFAULT ''`,
+	} {
+		if _, err := db.Exec(q); err != nil && !strings.Contains(strings.ToLower(err.Error()), "duplicate column") {
+			return nil, fmt.Errorf("rag: migrate: %w", err)
+		}
+	}
 	return &SQLStore{db: db}, nil
+}
+
+func encodeMeta(m map[string]string) string {
+	if len(m) == 0 {
+		return ""
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
+}
+
+func decodeMeta(s string) map[string]string {
+	if s == "" {
+		return nil
+	}
+	var m map[string]string
+	if json.Unmarshal([]byte(s), &m) != nil {
+		return nil
+	}
+	return m
 }
 
 func encodeVec(v []float32) []byte {
@@ -64,22 +95,22 @@ func (s *SQLStore) CreateKB(ctx context.Context, kb KB) error {
 	if kb.CreatedAt.IsZero() {
 		kb.CreatedAt = time.Now()
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO rag_kbs(tenant_id,id,name,provider,model,dims,chunk_tokens,rev,created_ns) VALUES(?,?,?,?,?,?,?,0,?)`,
-		kb.TenantID, kb.ID, kb.Name, kb.Provider, kb.Model, kb.Dims, kb.ChunkTokens, kb.CreatedAt.UnixNano())
+	_, err := s.db.ExecContext(ctx, `INSERT INTO rag_kbs(tenant_id,id,name,provider,model,dims,chunk_tokens,rev,created_ns,vstore) VALUES(?,?,?,?,?,?,?,0,?,?)`,
+		kb.TenantID, kb.ID, kb.Name, kb.Provider, kb.Model, kb.Dims, kb.ChunkTokens, kb.CreatedAt.UnixNano(), kb.Backend)
 	if isUnique(err) {
 		return ErrExists
 	}
 	return err
 }
 
-const kbCols = `k.id,k.name,k.provider,k.model,k.dims,k.chunk_tokens,k.rev,k.created_ns,
+const kbCols = `k.id,k.name,k.provider,k.model,k.dims,k.chunk_tokens,k.rev,k.created_ns,k.vstore,
  (SELECT COUNT(*) FROM rag_docs d WHERE d.tenant_id=k.tenant_id AND d.kb_id=k.id),
  (SELECT COUNT(*) FROM rag_chunks c WHERE c.tenant_id=k.tenant_id AND c.kb_id=k.id)`
 
 func scanKB(sc interface{ Scan(...any) error }, tenant string) (KB, error) {
 	var kb KB
 	var ns int64
-	err := sc.Scan(&kb.ID, &kb.Name, &kb.Provider, &kb.Model, &kb.Dims, &kb.ChunkTokens, &kb.Rev, &ns, &kb.Docs, &kb.Chunks)
+	err := sc.Scan(&kb.ID, &kb.Name, &kb.Provider, &kb.Model, &kb.Dims, &kb.ChunkTokens, &kb.Rev, &ns, &kb.Backend, &kb.Docs, &kb.Chunks)
 	kb.TenantID, kb.CreatedAt = tenant, time.Unix(0, ns)
 	return kb, err
 }
@@ -174,8 +205,8 @@ func (s *SQLStore) AddDoc(ctx context.Context, tenant, kbid string, d Doc, chunk
 				return err
 			}
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO rag_docs(id,tenant_id,kb_id,name,kind,bytes,hash,chunks,created_ns) VALUES(?,?,?,?,?,?,?,?,?)`,
-			d.ID, tenant, kbid, d.Name, d.Kind, d.Bytes, d.Hash, len(chunks), d.CreatedAt.UnixNano()); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO rag_docs(id,tenant_id,kb_id,name,kind,bytes,hash,chunks,created_ns,meta,source) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+			d.ID, tenant, kbid, d.Name, d.Kind, d.Bytes, d.Hash, len(chunks), d.CreatedAt.UnixNano(), encodeMeta(d.Meta), d.Source); err != nil {
 			return err
 		}
 		st, err := tx.PrepareContext(ctx, `INSERT INTO rag_chunks(tenant_id,kb_id,doc_id,ord,text,page,section,tokens,vec) VALUES(?,?,?,?,?,?,?,?,?)`)
@@ -183,9 +214,14 @@ func (s *SQLStore) AddDoc(ctx context.Context, tenant, kbid string, d Doc, chunk
 			return err
 		}
 		defer func() { _ = st.Close() }() // prepared inside the tx: the tx result is what matters
-		for _, c := range chunks {
-			if _, err := st.ExecContext(ctx, tenant, kbid, d.ID, c.Ord, c.Text, c.Page, c.Section, c.Tokens, encodeVec(c.Vec)); err != nil {
+		for i := range chunks {
+			c := chunks[i]
+			res, err := st.ExecContext(ctx, tenant, kbid, d.ID, c.Ord, c.Text, c.Page, c.Section, c.Tokens, encodeVec(c.Vec))
+			if err != nil {
 				return err
+			}
+			if id, err := res.LastInsertId(); err == nil {
+				chunks[i].ID = id
 			}
 		}
 		return nil
@@ -196,7 +232,7 @@ func (s *SQLStore) ListDocs(ctx context.Context, tenant, kb string) ([]Doc, erro
 	if _, err := s.GetKB(ctx, tenant, kb); err != nil {
 		return nil, err
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT id,name,kind,bytes,hash,chunks,created_ns FROM rag_docs WHERE tenant_id=? AND kb_id=? ORDER BY created_ns DESC, id`, tenant, kb)
+	rows, err := s.db.QueryContext(ctx, `SELECT id,name,kind,bytes,hash,chunks,created_ns,meta,source FROM rag_docs WHERE tenant_id=? AND kb_id=? ORDER BY created_ns DESC, id`, tenant, kb)
 	if err != nil {
 		return nil, err
 	}
@@ -205,10 +241,11 @@ func (s *SQLStore) ListDocs(ctx context.Context, tenant, kb string) ([]Doc, erro
 	for rows.Next() {
 		d := Doc{KBID: kb, TenantID: tenant}
 		var ns int64
-		if err := rows.Scan(&d.ID, &d.Name, &d.Kind, &d.Bytes, &d.Hash, &d.Chunks, &ns); err != nil {
+		var meta string
+		if err := rows.Scan(&d.ID, &d.Name, &d.Kind, &d.Bytes, &d.Hash, &d.Chunks, &ns, &meta, &d.Source); err != nil {
 			return nil, err
 		}
-		d.CreatedAt = time.Unix(0, ns)
+		d.CreatedAt, d.Meta = time.Unix(0, ns), decodeMeta(meta)
 		out = append(out, d)
 	}
 	return out, rows.Err()
@@ -245,20 +282,28 @@ func (s *SQLStore) Load(ctx context.Context, tenant, kb string) ([]Chunk, int64,
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT c.id,c.doc_id,COALESCE(d.name,''),c.ord,c.text,c.page,c.section,c.tokens,c.vec
+	rows, err := s.db.QueryContext(ctx, `SELECT c.id,c.doc_id,COALESCE(d.name,''),c.ord,c.text,c.page,c.section,c.tokens,c.vec,COALESCE(d.meta,'')
 	  FROM rag_chunks c LEFT JOIN rag_docs d ON d.id=c.doc_id WHERE c.tenant_id=? AND c.kb_id=? ORDER BY c.id`, tenant, kb)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = rows.Close() }() // rows.Err() below reports iteration errors
 	var out []Chunk
+	metas := map[string]map[string]string{} // one decoded map per document
 	for rows.Next() {
 		var c Chunk
 		var blob []byte
-		if err := rows.Scan(&c.ID, &c.DocID, &c.DocName, &c.Ord, &c.Text, &c.Page, &c.Section, &c.Tokens, &blob); err != nil {
+		var meta string
+		if err := rows.Scan(&c.ID, &c.DocID, &c.DocName, &c.Ord, &c.Text, &c.Page, &c.Section, &c.Tokens, &blob, &meta); err != nil {
 			return nil, 0, err
 		}
 		c.Vec = decodeVec(blob)
+		m, seen := metas[c.DocID]
+		if !seen {
+			m = decodeMeta(meta)
+			metas[c.DocID] = m
+		}
+		c.Meta = m
 		out = append(out, c)
 	}
 	return out, rev, rows.Err()

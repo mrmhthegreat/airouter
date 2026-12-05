@@ -163,6 +163,14 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--sub)}
 .drop b{color:var(--text)}
 .uplog{margin:10px 0 0;padding:0;list-style:none;text-align:left;font-size:13px}
 .uplog li{padding:2px 0}.uplog .bad{color:var(--bad);background:none}.uplog .good{color:var(--ok)}
+.kopts{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin-top:12px;text-align:left;font-size:13px;color:var(--mute)}
+.kopts label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500;font-size:13px}
+.kopts input[type=text],.kopts select{width:auto;min-width:150px;padding:5px 8px;font-size:13px}
+.urlrow{display:flex;gap:8px;margin-top:12px}.urlrow input{flex:1}
+.lbl{font-size:11.5px;padding:0 7px}
+.answer.live::after{content:"";display:inline-block;width:7px;height:1em;vertical-align:-2px;margin-left:2px;background:var(--accent);opacity:.7;animation:blink 1s steps(2) infinite}
+@media (prefers-reduced-motion:reduce){.answer.live::after{animation:none}}
+@keyframes blink{50%{opacity:0}}
 .answer{white-space:pre-wrap;line-height:1.6;font-size:15px}
 .cite{border:0;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 5px;font-weight:650;cursor:pointer;font:inherit;font-size:12.5px}
 .srcitem{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:8px;background:var(--panel)}
@@ -278,14 +286,27 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
         <aside class="card convs" aria-label="Knowledge bases"><button class="btn small new" id="kbNew">New knowledge base</button><div id="kbList"></div></aside>
         <div class="kmain" id="kbMain">
           <div class="card pad" id="kbHead"></div>
-          <div class="card pad drop" id="kbDrop" tabindex="0" role="button" aria-label="Add documents"><div><b>Drop files here</b> or click to choose them</div><div class="faint" style="font-size:13px;margin-top:2px">PDF, Word, HTML, Markdown or text. Up to 20 MB each.</div><ul class="uplog" id="kbUp"></ul></div>
+          <div class="card pad drop" id="kbDrop" tabindex="0" role="button" aria-label="Add documents"><div><b>Drop files here</b> or click to choose them</div><div class="faint" style="font-size:13px;margin-top:2px">PDF, Word, HTML, Markdown or text. Up to 20 MB each.</div></div>
+          <div class="card pad" id="kbAddOpts">
+            <div class="urlrow"><input type="text" id="kbUrl" placeholder="Or paste a web page address, like https://example.com/help" aria-label="Web page address"><button class="btn" id="kbUrlGo">Add page</button></div>
+            <div class="kopts">
+              <label>Labels <input type="text" id="kbLabels" placeholder="department=hr, year=2025" title="Your own labels for what you add next. You can search only files with a label." aria-label="Labels for the files you add"></label>
+              <label>Scanned PDFs <select id="kbOcr" aria-label="How to read scanned PDFs"><option value="">Read with tesseract if installed</option><option value="vision">Read with a vision model</option><option value="off">Skip scanned pages</option></select></label>
+            </div>
+            <ul class="uplog" id="kbUp"></ul>
+          </div>
           <input type="file" id="kbFile" multiple hidden accept=".pdf,.docx,.html,.htm,.md,.markdown,.txt,.text,.csv,.json,.log,.yaml,.yml">
-          <div class="card tablewrap"><table><thead><tr><th>File</th><th>Type</th><th>Passages</th><th>Added</th><th></th></tr></thead><tbody id="kbDocs"></tbody></table><div id="kbDocsEmpty" class="empty hidden">No documents yet. Add some above.</div></div>
+          <div class="card tablewrap"><table><thead><tr><th>File</th><th>Labels</th><th>Type</th><th>Passages</th><th>Added</th><th></th></tr></thead><tbody id="kbDocs"></tbody></table><div id="kbDocsEmpty" class="empty hidden">No documents yet. Add some above.</div></div>
           <div class="card pad" id="kbAsk">
             <label for="kbQ">Ask your documents</label>
             <div class="row"><div class="grow" style="flex:1 1 300px"><input type="text" id="kbQ" placeholder="For example: How do I clear error ERR-4021?"></div>
               <div><select id="kbMode" aria-label="How to search" style="width:auto"><option value="hybrid">Meaning and exact words</option><option value="vector">Meaning only</option><option value="keyword">Exact words only</option></select></div>
               <button class="btn" id="kbGo">Ask</button><button class="btn ghost" id="kbFind" title="Show the matching passages without asking a model">Find passages</button></div>
+            <div class="kopts">
+              <label>Only files labelled <input type="text" id="kbFilter" placeholder="department=hr" aria-label="Only search files with these labels"></label>
+              <label><input type="checkbox" id="kbRerank"> Double-check the best matches with a model</label>
+              <button class="btn ghost small" id="kbNewTopic" type="button" title="Follow-up questions are read in the light of the earlier ones. Start fresh to forget them.">New topic</button>
+            </div>
             <div id="kbOut" style="margin-top:14px"></div>
           </div>
         </div>
@@ -518,7 +539,7 @@ function renderKBList() {
   fill($("kbList"), KBS.length ? KBS.map((k) => h("button", { class: "conv" + (k.id === KB ? " on" : ""), title: k.name, onclick: () => { KB = k.id; renderKBList(); renderKB(); } }, h("span", {}, k.name), h("small", {}, k.documents))) : h("div", { class: "empty", style: "padding:14px 6px;font-size:13px" }, "None yet"));
 }
 async function renderKB() {
-  const none = !KB; ["kbDrop", "kbAsk"].forEach((id) => $(id).classList.toggle("hidden", none)); $("kbDocs").closest(".card").classList.toggle("hidden", none);
+  const none = !KB; ["kbDrop", "kbAddOpts", "kbAsk"].forEach((id) => $(id).classList.toggle("hidden", none)); $("kbDocs").closest(".card").classList.toggle("hidden", none);
   $("kbOut").replaceChildren(); $("kbUp").replaceChildren();
   const k = KBS.find((x) => x.id === KB);
   if (!k) { fill($("kbHead"), h("div", { class: "empty" }, "Create a knowledge base to get started. Then add documents and ask questions about them.")); return; }
@@ -528,10 +549,18 @@ async function renderKB() {
     h("div", { class: "row" }, h("button", { class: "btn ghost small", onclick: reindexKB, title: "Re-read every passage with another embedding model" }, "Change embedding model"), h("button", { class: "btn ghost small danger", onclick: deleteKB }, "Delete"))));
   await loadDocs();
 }
+function parseLabels(text) {
+  const out = {};
+  for (const part of text.split(/[,\n]/)) { const t = part.trim(); if (!t) continue; const i = t.indexOf("="); if (i < 1) throw new Error("Write labels as name=value, separated by commas. Problem with: " + t); out[t.slice(0, i).trim()] = t.slice(i + 1).trim(); }
+  return out;
+}
+let KCONV = "", KCONV_KB = "";
+const convId = () => { if (KCONV_KB !== KB || !KCONV) { KCONV_KB = KB; KCONV = "kb-" + KB + "-" + Math.random().toString(36).slice(2, 8); } return KCONV; };
 async function loadDocs() {
   try {
     const d = await api(kbPath("/documents")), docs = d.documents || [];
-    fill($("kbDocs"), docs.map((x) => h("tr", {}, h("td", {}, x.name), h("td", {}, h("span", { class: "chip" }, x.kind)), h("td", {}, x.chunks), h("td", { class: "muted", style: "white-space:nowrap" }, ago(x.created_at)),
+    fill($("kbDocs"), docs.map((x) => h("tr", {}, h("td", {}, x.source ? h("a", { href: x.source, target: "_blank", rel: "noopener noreferrer", title: x.source }, x.name) : x.name),
+      h("td", {}, h("div", { class: "chips" }, ...Object.entries(x.meta || {}).map(([k, v]) => h("span", { class: "chip lbl", title: k + " = " + v }, k + "=" + v)))), h("td", {}, h("span", { class: "chip" }, x.kind)), h("td", {}, x.chunks), h("td", { class: "muted", style: "white-space:nowrap" }, ago(x.created_at)),
       h("td", { style: "text-align:right" }, h("button", { class: "btn ghost small danger", onclick: () => delDoc(x) }, "Remove")))));
     $("kbDocsEmpty").classList.toggle("hidden", docs.length > 0);
   } catch (e) { toast(explain(e)); }
@@ -549,42 +578,89 @@ async function reindexKB() {
   toast("Re-reading passages…");
   try { const k = await post(kbPath("/reindex"), { embed_provider: p.trim() }); toast("Now using " + k.embed_model); await loadKBs(KB); } catch (e) { toast(explain(e)); }
 }
-async function uploadFiles(files) {
-  if (!files.length || !KB) return;
-  const log = $("kbUp"); fill(log, h("li", { class: "muted" }, "Reading and indexing " + plural(files.length, "file") + "…"));
-  const fd = new FormData(); for (const f of files) fd.append("files", f, f.name);
-  try {
-    const r = await api(kbPath("/documents"), { method: "POST", body: fd });
-    fill(log, r.results.map((x) => x.error ? h("li", { class: "bad" }, x.file + ": " + x.error) : x.skipped ? h("li", { class: "muted" }, x.file + ": already added") : h("li", { class: "good" }, x.file + ": " + (x.replaced ? "updated" : "added") + ", " + plural(x.chunks, "passage"))));
-  } catch (e) { fill(log, h("li", { class: "bad" }, explain(e))); }
+function showResults(log, r) {
+  fill(log, r.results.map((x) => x.error ? h("li", { class: "bad" }, x.file + ": " + x.error) : x.skipped ? h("li", { class: "muted" }, x.file + ": already added") : h("li", { class: "good" }, x.file + ": " + (x.replaced ? "updated" : "added") + ", " + plural(x.chunks, "passage") + (x.note ? " (" + x.note + ")" : ""))));
+}
+async function addDocs(busyText, send) {
+  const log = $("kbUp"); let labels;
+  try { labels = parseLabels($("kbLabels").value); } catch (e) { fill(log, h("li", { class: "bad" }, e.message)); return; }
+  fill(log, h("li", { class: "muted" }, busyText));
+  try { showResults(log, await send(labels, $("kbOcr").value)); }
+  catch (e) { fill(log, h("li", { class: "bad" }, explain(e))); }
   const lines = [...log.children]; // keep the messages visible while the counts refresh
   await loadKBs(KB);
   $("kbUp").replaceChildren(...lines);
+}
+async function uploadFiles(files) {
+  if (!files.length || !KB) return;
+  await addDocs("Reading and indexing " + plural(files.length, "file") + "…", (labels, ocr) => {
+    const fd = new FormData(); for (const f of files) fd.append("files", f, f.name);
+    if (Object.keys(labels).length) fd.append("meta", JSON.stringify(labels));
+    if (ocr) fd.append("ocr", ocr);
+    return api(kbPath("/documents"), { method: "POST", body: fd });
+  });
+}
+async function addUrl() {
+  const url = $("kbUrl").value.trim(); if (!url || !KB) return;
+  await addDocs("Fetching and indexing the page…", (meta, ocr) => post(kbPath("/documents"), { url, meta, ocr }));
+  if (!$("kbUp").querySelector(".bad")) $("kbUrl").value = "";
 }
 function srcLabel(c) { return "[" + c.n + "] " + (c.file || c.n) + (c.page ? " · page " + c.page : "") + (c.section ? " · " + c.section : ""); }
 function openSrc(n) { const d = $("src" + n); if (d) { d.open = true; d.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }
 function sourceList(items, labelOf, markUsed) {
   return items.map((c) => h("details", { id: "src" + c.n, class: "srcitem" + (markUsed && !c.cited ? " unused" : "") }, h("summary", {}, labelOf(c), markUsed && c.cited ? h("span", { class: "chip ok" }, "used") : null), h("p", { class: "srctext" }, c.text)));
 }
+function answerNodes(text, cites) {
+  return text.split(/(\[\d{1,3}\])/).map((p) => { const m = /^\[(\d+)\]$/.exec(p); return m && cites.some((c) => c.n === +m[1]) ? h("button", { class: "cite", type: "button", onclick: () => openSrc(+m[1]), title: "Show the source" }, p) : p; });
+}
+// Reads the server-sent events of a streamed answer.
+async function streamAsk(body, on) {
+  const res = await fetch(BASE + "/v1/rag/query", { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ ...body, stream: true }) });
+  if (!res.ok) { let d = null; try { d = await res.json(); } catch (e) {} const e = d && d.error; const err = new Error(typeof e === "string" ? e : (e && e.message) || res.statusText); err.status = res.status; err.data = d; throw err; }
+  const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i; while ((i = buf.indexOf("\n\n")) >= 0) {
+      const block = buf.slice(0, i); buf = buf.slice(i + 2);
+      const ev = /^event: (.*)$/m.exec(block), data = /^data: (.*)$/m.exec(block); if (!ev || !data) continue;
+      on(ev[1], JSON.parse(data[1]));
+    }
+  }
+}
 async function askKB(findOnly) {
   const q = $("kbQ").value.trim(); if (!q || !KB) return;
-  const out = $("kbOut"), go = $("kbGo"), fd = $("kbFind"); go.disabled = fd.disabled = true; fill(out, h("p", { class: "muted" }, findOnly ? "Searching…" : "Searching your documents and asking a model…"));
+  const out = $("kbOut"), go = $("kbGo"), fd = $("kbFind"); go.disabled = fd.disabled = true;
+  let filter; try { filter = parseLabels($("kbFilter").value); } catch (e) { fill(out, h("p", { class: "notice" }, e.message)); go.disabled = fd.disabled = false; return; }
+  fill(out, h("p", { class: "muted" }, findOnly ? "Searching…" : "Searching your documents…"));
   try {
-    const mode = $("kbMode").value;
+    const mode = $("kbMode").value, rerank = $("kbRerank").checked;
     if (findOnly) {
-      const r = await post(kbPath("/search"), { query: q, mode });
+      const r = await post(kbPath("/search"), { query: q, mode, filter, rerank });
       const items = (r.hits || []).map((x, i) => ({ ...x, n: i + 1 }));
-      fill(out, r.degraded ? h("p", { class: "notice" }, r.degraded) : null, items.length ? h("p", { class: "muted" }, plural(items.length, "passage") + ", best first. Searched " + r.chunks_searched + " in total (" + r.mode + ").") : h("p", { class: "muted" }, "Nothing matched."), ...sourceList(items, srcLabel, false));
+      fill(out, r.degraded ? h("p", { class: "notice" }, r.degraded) : null, r.rerank_note ? h("p", { class: "notice" }, r.rerank_note) : null,
+        items.length ? h("p", { class: "muted" }, plural(items.length, "passage") + ", best first" + (r.reranked ? " (double-checked by a model)" : "") + ". Searched " + r.chunks_searched + " in total (" + r.mode + ").") : h("p", { class: "muted" }, "Nothing matched."), ...sourceList(items, srcLabel, false));
       return;
     }
-    const r = await post("/v1/rag/query", { kb: KB, question: q, mode });
-    const parts = r.answer.split(/(\[\d{1,3}\])/);
-    const answer = h("div", { class: "answer" }, ...parts.map((p) => { const m = /^\[(\d+)\]$/.exec(p); return m && r.citations.some((c) => c.n === +m[1]) ? h("button", { class: "cite", type: "button", onclick: () => openSrc(+m[1]), title: "Show the source" }, p) : p; }));
-    const meta = r.grounded ? "Answered by " + r.model + (r.provider ? " (" + r.provider + ")" : "") + " from " + plural(r.citations.length, "passage") : "";
-    fill(out, r.degraded ? h("p", { class: "notice" }, r.degraded) : null, answer, meta ? h("p", { class: "faint", style: "font-size:12.5px;margin:8px 0 0" }, meta) : null,
-      r.citations.length ? h("h3", { style: "margin-top:16px" }, "Sources") : null, ...sourceList(r.citations, srcLabel, true));
+    const ans = h("div", { class: "answer live" }), notes = h("div", {}), srcs = h("div", {}); let text = "", cites = [];
+    await streamAsk({ kb: KB, question: q, mode, filter, rerank, conversation_id: convId() }, (ev, d) => {
+      if (ev === "sources") {
+        cites = d.citations || [];
+        fill(notes, d.degraded ? h("p", { class: "notice" }, d.degraded) : null, d.rerank_note ? h("p", { class: "notice" }, d.rerank_note) : null, d.rewritten_query ? h("p", { class: "faint", style: "font-size:12.5px;margin:0 0 8px" }, "Understood as: " + d.rewritten_query) : null);
+        fill(srcs, cites.length ? h("h3", { style: "margin-top:16px" }, "Sources") : null, ...sourceList(cites, srcLabel, true));
+        fill(out, notes, ans, srcs);
+      } else if (ev === "token") { text += d.text; fill(ans, ...answerNodes(text, cites)); }
+      else if (ev === "done") {
+        ans.classList.remove("live"); fill(ans, ...answerNodes(d.answer, d.citations));
+        fill(srcs, d.citations.length ? h("h3", { style: "margin-top:16px" }, "Sources") : null, ...sourceList(d.citations, srcLabel, true));
+        if (d.grounded) out.append(h("p", { class: "faint", style: "font-size:12.5px;margin:8px 0 0" }, "Answered by " + d.model + (d.provider ? " (" + d.provider + ")" : "") + " from " + plural(d.citations.length, "passage")));
+      } else if (ev === "error") { ans.classList.remove("live"); out.append(h("p", { class: "notice" }, d.error)); }
+    });
   } catch (e) { fill(out, h("p", { class: "notice" }, explain(e))); } finally { go.disabled = fd.disabled = false; }
 }
+$("kbUrlGo").onclick = addUrl;
+$("kbUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addUrl(); } });
+$("kbNewTopic").onclick = () => { KCONV = ""; $("kbOut").replaceChildren(); $("kbQ").value = ""; $("kbQ").focus(); toast("Next question starts a new topic"); };
 $("kbNew").onclick = () => { $("kbName").value = ""; $("kbDlgErr").classList.add("hidden"); $("kbDlg").showModal(); $("kbName").focus(); };
 $("kbForm").addEventListener("submit", async (e) => {
   if (e.submitter && e.submitter.value !== "ok") return;

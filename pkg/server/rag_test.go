@@ -213,3 +213,16 @@ func TestRAGVoiceQuestion(t *testing.T) {
 		t.Fatalf("with no text-to-speech provider the answer must still come back as text, with speech_error set: %v", m)
 	}
 }
+
+func TestKnowledgeCanBeTurnedOff(t *testing.T) {
+	t.Setenv("AIROUTER_RAG", "off")
+	srv := ragServer(t)
+	key := mkTenant(t, srv, "acme")
+	c, _, raw := do(t, srv, "GET", "/v1/knowledge", key, "")
+	if c != 503 || !strings.Contains(raw, "AIROUTER_RAG") {
+		t.Fatalf("with AIROUTER_RAG=off the knowledge routes must answer 503 and say why: %d %s", c, raw)
+	}
+	if c, _, raw := do(t, srv, "GET", "/v1/providers", "admin", ""); c != 200 {
+		t.Fatalf("providers: %d %s", c, raw)
+	}
+}
