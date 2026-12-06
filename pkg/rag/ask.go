@@ -37,6 +37,13 @@ type AskRequest struct {
 	ConversationID string   `json:"conversation_id,omitempty"`
 	HistoryTurns   int      `json:"history_turns,omitempty"`
 	NoHistory      bool     `json:"no_history,omitempty"`
+	// Verify checks the finished answer with code (see VerifyAnswer): it must cite
+	// its sources, and every number in it must appear in the sources it cites.
+	// An answer that fails is replaced by VerifyFallback and the model's text is
+	// kept in AskResult.RejectedAnswer. With streaming, the tokens have already
+	// been sent when the check runs: read AskResult.Verified and retract the text if it failed.
+	Verify         bool   `json:"verify,omitempty"`
+	VerifyFallback string `json:"verify_fallback,omitempty"` // default: a fixed "could not find a verified answer" text
 }
 
 // Citation points at the chunk a numbered source [n] in the answer refers to.
@@ -57,8 +64,12 @@ type AskResult struct {
 	Answer    string     `json:"answer"`
 	Citations []Citation `json:"citations"`
 	Grounded  bool       `json:"grounded"` // false when nothing was retrieved and no model was asked
-	Mode      string     `json:"mode"`
-	Degraded  string     `json:"degraded,omitempty"`
+	// Verified is set when the request asked for Verify and a model answered.
+	Verified *Verification `json:"verified,omitempty"`
+	// RejectedAnswer is what the model wrote when verification failed (Answer then holds the fallback).
+	RejectedAnswer string `json:"rejected_answer,omitempty"`
+	Mode           string `json:"mode"`
+	Degraded       string `json:"degraded,omitempty"`
 	// RewrittenQuery is what was searched when the question was rewritten.
 	RewrittenQuery string `json:"rewritten_query,omitempty"`
 	Reranked       bool   `json:"reranked,omitempty"`
@@ -211,6 +222,21 @@ func (s *Service) AskStream(ctx context.Context, tenant string, req AskRequest, 
 	}
 	for i := range out.Citations {
 		out.Citations[i].Cited = cited[out.Citations[i].N]
+	}
+	if req.Verify {
+		srcs := make([]string, len(out.Citations))
+		for i, c := range out.Citations {
+			srcs[i] = c.Section + "\n" + c.Text
+		}
+		v := VerifyAnswer(resp.Text, srcs)
+		out.Verified = &v
+		if !v.Passed {
+			out.RejectedAnswer = resp.Text
+			out.Answer = strings.TrimSpace(req.VerifyFallback)
+			if out.Answer == "" {
+				out.Answer = defaultVerifyFallback
+			}
+		}
 	}
 	return out, nil
 }

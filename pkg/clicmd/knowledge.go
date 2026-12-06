@@ -26,7 +26,7 @@ import (
 //	knowledge rm KB [DOC_ID]             a document, or (without DOC_ID) the whole knowledge base
 //	knowledge search KB QUESTION...      the best matching chunks
 //	knowledge ask KB QUESTION...         an answer with citations, written word by word
-//	                                     [-filter key=value]... [-rerank] [-no-rewrite] [-no-stream]
+//	                                     [-filter key=value]... [-rerank] [-verify] [-no-rewrite] [-no-stream]
 //	knowledge reindex KB [-embed-provider P]   re-embed everything (to change the embedding model)
 func Knowledge(args []string) error {
 	if len(args) == 0 {
@@ -47,6 +47,7 @@ func Knowledge(args []string) error {
 	fs.Func("meta", "(add) a label for the file, key=value; repeat for several", func(v string) error { return kv(meta, v) })
 	filter := map[string]string{}
 	fs.Func("filter", "(search, ask) only files with this label, key=value; repeat for several", func(v string) error { return kv(filter, v) })
+	verify := fs.Bool("verify", false, "(ask) check that the answer cites its sources and that every number in it is in them")
 	rerank := fs.Bool("rerank", false, "(search, ask) have a model re-score the best matches (one more model call)")
 	noRewrite := fs.Bool("no-rewrite", false, "(ask) do not rewrite follow-up questions before searching")
 	noStream := fs.Bool("no-stream", false, "(ask) print the answer when it is complete instead of as it is written")
@@ -225,7 +226,7 @@ func Knowledge(args []string) error {
 			return err
 		}
 		req := rag.AskRequest{KB: fs.Arg(0), Question: strings.Join(fs.Args()[1:], " "), K: *k, Mode: *mode, Provider: *provider,
-			ConversationID: *conversation, Filter: filter, Rerank: *rerank}
+			ConversationID: *conversation, Filter: filter, Rerank: *rerank, Verify: *verify}
 		if *noRewrite {
 			off := false
 			req.Rewrite = &off
@@ -252,6 +253,9 @@ func Knowledge(args []string) error {
 		}
 		if res.RerankNote != "" {
 			fmt.Fprintln(os.Stderr, "note:", res.RerankNote)
+		}
+		if res.Verified != nil && !res.Verified.Passed {
+			fmt.Fprintln(os.Stderr, "not verified:", res.Verified.Reason, res.Verified.UnsupportedNumbers, "- the model wrote:", res.RejectedAnswer)
 		}
 		if res.Degraded != "" {
 			fmt.Fprintln(os.Stderr, "note:", res.Degraded)

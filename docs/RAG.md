@@ -211,7 +211,19 @@ text is escaped so it cannot close its own tag. If a knowledge base is empty, no
 
 Options of `/v1/rag/query`: `k` (chunks, default 6), `mode`, `max_context_tokens` (default 3000),
 `instructions` (tone, language, format; at most 4000 characters), `provider`, `conversation_id` and `history_turns` for
-follow-ups, `no_history`, `filter`, `rerank`, `rewrite`, `stream`.
+follow-ups, `no_history`, `filter`, `rerank`, `rewrite`, `verify`, `verify_fallback`, `stream`.
+
+**Verified answers.** `verify: true` makes code (not a model) check the finished answer. It must cite
+at least one source, every `[n]` must be a source it was given, and every number in it (a price, a
+quantity, a date) must appear in the sources it cites. Numbers are compared as whole tokens, so `15`
+is not found inside `150` and `1,500` equals `1500`. An answer that fails is replaced by
+`verify_fallback` (default: "I could not find a verified answer to this in the documents."), the model's
+text is kept in `rejected_answer`, and `verified` says why: `{"passed": false, "reason": "number not in
+the cited sources", "unsupported_numbers": ["30"]}`. A model that says "not found" without a citation also
+gets the fallback, which says the same. With `stream: true` the text has already been sent when the check
+runs, so read `verified` in the final event and take the text back if it failed. In Go,
+`rag.VerifyAnswer(answer, sources)` and `rag.UnsupportedNumbers(answer, source)` run the same check on
+your own text. It does not prove the answer is true; it stops invented figures and uncited claims.
 
 **Follow-up questions.** With a `conversation_id` that already has turns, the question is first
 rewritten into one that stands alone, using the last few turns ("and for part-timers?" becomes
@@ -264,7 +276,7 @@ calls are not saved in History. Deleting a document or knowledge base deletes it
 | DELETE | `/v1/knowledge/{kb}/documents/{id}` | remove one document |
 | POST | `/v1/knowledge/{kb}/reindex` | `{embed_provider?}` re-embed everything |
 | POST | `/v1/knowledge/{kb}/search` | `{query, k?, mode?, min_score?, filter?, rerank?}` the matching chunks |
-| POST | `/v1/rag/query` | `{kb, question, filter?, rerank?, rewrite?, stream?, ...}` answer with citations |
+| POST | `/v1/rag/query` | `{kb, question, filter?, rerank?, rewrite?, verify?, stream?, ...}` answer with citations |
 | POST | `/v1/rag/voice` | spoken question, answer as text and audio |
 
 Errors: 404 unknown knowledge base or document, 409 name taken or embedding model changed,

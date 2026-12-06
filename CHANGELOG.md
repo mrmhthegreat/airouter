@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.0]
+
+### Added
+- Verified answers: `verify` (CLI `-verify`, form field `verify`) on knowledge-base questions. Code checks that the answer
+  cites its sources and that every number in it appears in the cited text; a failing answer is replaced by
+  `verify_fallback` and kept in `rejected_answer`. `rag.VerifyAnswer` and `rag.UnsupportedNumbers` are exported for
+  use on your own text.
+
 ## [2.1.0]
 
 ### Added

@@ -398,7 +398,7 @@ func (s *apiServer) ragVoice(w http.ResponseWriter, r *http.Request) {
 	req := rag.VoiceRequest{Audio: data, Filename: h.Filename, Language: v("language"), Voice: v("voice"), Format: v("format"),
 		AskRequest: rag.AskRequest{KB: v("kb"), K: atoi(v("k")), Mode: v("mode"), Provider: v("provider"), Instructions: v("instructions"),
 			ConversationID: v("conversation_id"), HistoryTurns: atoi(v("history_turns")), NoHistory: truthy(v("no_history")),
-			Rerank: truthy(v("rerank"))}}
+			Rerank: truthy(v("rerank")), Verify: truthy(v("verify")), VerifyFallback: v("verify_fallback")}}
 	if f := v("filter"); f != "" {
 		if err := json.Unmarshal([]byte(f), &req.Filter); err != nil {
 			writeErr(w, 400, `filter must be a JSON object like {"department":"hr"}`, nil)

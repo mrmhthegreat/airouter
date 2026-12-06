@@ -62,6 +62,7 @@ type chatLog struct {
 	mu     sync.Mutex
 	system string
 	prompt string
+	reply  string // when set, the model answers with this instead of the default
 }
 
 func chatServer(t *testing.T, log *chatLog) *httptest.Server {
@@ -79,9 +80,13 @@ func chatServer(t *testing.T, log *chatLog) *httptest.Server {
 				log.prompt = m.Content
 			}
 		}
+		answer := "It is described in the first source [1]."
+		if log.reply != "" {
+			answer = log.reply
+		}
 		log.mu.Unlock()
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"choices": []any{map[string]any{"message": map[string]any{"role": "assistant", "content": "It is described in the first source [1]."}}},
+			"choices": []any{map[string]any{"message": map[string]any{"role": "assistant", "content": answer}}},
 			"usage":   map[string]any{"total_tokens": 7},
 		})
 	}))
