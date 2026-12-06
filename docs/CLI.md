@@ -413,6 +413,7 @@ airouter me update -name Alice -tz Asia/Karachi
 | `AIROUTER_HISTORY` | CLI, `serve` | `off` / `0` / `false` turns history saving off (default: on). |
 | `AIROUTER_HISTORY_RETENTION` | CLI, `serve` | Delete saved history older than this, e.g. `90d`, `2w`, `36h`. |
 | `AIROUTER_QDRANT_URL`, `AIROUTER_QDRANT_API_KEY`, `AIROUTER_QDRANT_PREFIX` | `knowledge`, `serve` | Keep the vectors of new knowledge bases in a Qdrant server. See [RAG.md](RAG.md#a-vector-database-qdrant). |
+| `AIROUTER_ENV_FILE` | all commands | File of `NAME=value` lines to load at start (default: `.env` in the current directory, if it exists). `off` loads none. A named file must exist. Variables already set in the environment are kept; `PATH`, `HOME`, `LD_*` and similar names are ignored. Only the `airouter` command does this, never the Go library. |
 | `AIROUTER_RAG` | `serve` | `off` / `0` / `false` / `no` turns knowledge bases off (default: on). See [RAG.md](RAG.md#switching-it-off). |
 | `AIROUTER_RAG_CACHE_MB` | `knowledge`, `serve` | Memory the knowledge-base search cache may use (default 768). |
 | `AIROUTER_RAG_URLS` | `knowledge`, `serve` | `off` turns off adding web pages by address; `private` also allows addresses inside your network. |

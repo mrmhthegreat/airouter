@@ -7,6 +7,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The `airouter` command loads a `.env` file from the current directory at start (`serve` and all other
+  commands), so keys and `AIROUTER_ADMIN_TOKEN` no longer have to be exported by hand. Variables already
+  set in the environment win; `PATH`, `HOME`, `LD_*` and similar names are ignored; `AIROUTER_ENV_FILE`
+  chooses another file or `off` turns it off. `serve` says how many variables it loaded and warns when
+  the file can be read by other users. The Go library never reads it.
 - `AIROUTER_RAG=off` turns knowledge bases off; `AIROUTER_RAG_CACHE_MB` sets the search cache size.
 - Knowledge bases: custom labels on files with filtered search, optional reranking, follow-up
   question rewriting, adding web pages by address (with private-network protection), a built-in

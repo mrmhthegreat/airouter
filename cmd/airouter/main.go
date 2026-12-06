@@ -25,5 +25,6 @@ func main() {
 			return
 		}
 	}
+	startupEnv(os.Args[1:]) // load ./.env (see dotenv.go)
 	clicmd.Dispatch(os.Args[1:])
 }
