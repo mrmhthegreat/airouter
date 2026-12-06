@@ -170,10 +170,8 @@ func (r *Router) callTranscribeOpenAI(ctx context.Context, p types.ProviderConfi
 	if filename == "" {
 		filename = "audio.bin"
 	}
-	mimeType := req.MimeType
-	if mimeType == "" {
-		mimeType = mimeTypeFromFilename(filename)
-	}
+	// CreateFormFile labels the part application/octet-stream; providers go by the
+	// filename extension and the bytes, so no MIME type is worked out here.
 	fw, err := mw.CreateFormFile("file", filename)
 	if err != nil {
 		return "", "", err

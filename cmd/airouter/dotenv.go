@@ -109,6 +109,8 @@ func parseEnvLine(line string) (key, val string, ok bool) {
 
 // loadDotEnv reads path and sets the variables that are not already set.
 func loadDotEnv(path string) (*envLoad, error) {
+	// #nosec G703 -- path is chosen by whoever starts the program (AIROUTER_ENV_FILE, or ./.env);
+	// that person can already read every file airouter can. No request from a client reaches it.
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
