@@ -545,3 +545,18 @@ func TestBlockedIPIncludesWrappedIPv4(t *testing.T) {
 		}
 	}
 }
+
+// byte(r) on a rune used to turn U+0120 into a space, so a non-ASCII character could be
+// dropped from hex data as if it were whitespace.
+func TestIsWSRuneOnlyMatchesAsciiWhitespace(t *testing.T) {
+	for _, r := range []rune{' ', '\t', '\r', '\n', '\f', 0} {
+		if !isWSRune(r) {
+			t.Errorf("%q should be whitespace", r)
+		}
+	}
+	for _, r := range []rune{0x120, 0x109, 0x10A, 0x100, 0xFFFD, -1, 'a', '>', '0'} {
+		if isWSRune(r) {
+			t.Errorf("%q must not be whitespace", r)
+		}
+	}
+}

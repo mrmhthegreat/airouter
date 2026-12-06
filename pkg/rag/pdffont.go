@@ -133,7 +133,7 @@ func (f *pdfFont) decode(b []byte) (string, float64) {
 		if n == 1 && f.enc != nil && f.enc[code] != 0 {
 			sb.WriteRune(f.enc[code])
 		} else if n == 1 && f.enc == nil && !f.composite && code >= 32 {
-			sb.WriteRune(rune(code))
+			sb.WriteRune(rune(code & 0xFF)) // n == 1: a single byte
 		}
 	}
 	return sb.String(), adv
@@ -213,7 +213,7 @@ func parseToUnicode(b []byte, codeLen int) (map[uint32]string, int) {
 					u := utf16.Encode([]rune(utf16str(t)))
 					for c := lo; c <= hi && len(u) > 0; c++ {
 						w := append([]uint16(nil), u...)
-						w[len(w)-1] += uint16(c - lo)
+						w[len(w)-1] += uint16((c - lo) & 0xFFFF)
 						m[c] = string(utf16.Decode(w))
 					}
 				case []any:
@@ -311,7 +311,7 @@ func glyphRune(n string) rune {
 	for _, pre := range []string{"uni", "u"} {
 		if strings.HasPrefix(n, pre) && len(n) >= len(pre)+4 {
 			if v, err := strconv.ParseUint(n[len(pre):len(pre)+4], 16, 32); err == nil {
-				return rune(v)
+				return rune(v & 0xFFFF) // four hex digits: at most 0xFFFF
 			}
 		}
 	}

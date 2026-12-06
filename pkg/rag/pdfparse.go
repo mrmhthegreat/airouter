@@ -40,6 +40,11 @@ type pdfParser struct {
 }
 
 func isWS(c byte) bool { return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == 0 }
+
+// isWSRune is isWS for a rune: only real ASCII whitespace counts. (A plain byte(r)
+// would turn U+0120 into a space.)
+func isWSRune(r rune) bool { return r >= 0 && r < 0x80 && isWS(byte(r)) }
+
 func isDelim(c byte) bool {
 	switch c {
 	case '(', ')', '<', '>', '[', ']', '{', '}', '/', '%':
@@ -119,7 +124,7 @@ func (p *pdfParser) value(depth int) (any, bool) {
 			p.i++
 		}
 		h := bytes.Map(func(r rune) rune {
-			if isWS(byte(r)) {
+			if isWSRune(r) {
 				return -1
 			}
 			return r
@@ -258,7 +263,7 @@ func (p *pdfParser) literal() pdfStr {
 						v = v*8 + int(p.b[p.i]-'0')
 						p.i++
 					}
-					out = append(out, byte(v))
+					out = append(out, byte(v&0xFF)) // PDF: a high-order overflow of an octal escape is ignored
 				} else {
 					out = append(out, e)
 				}
@@ -522,7 +527,7 @@ func (d *pdfDoc) decode(st pdfStream) ([]byte, error) {
 			data = out
 		case "ASCIIHexDecode", "AHx":
 			h := bytes.Map(func(r rune) rune {
-				if r == '>' || isWS(byte(r)) {
+				if r == '>' || isWSRune(r) {
 					return -1
 				}
 				return r
@@ -604,7 +609,7 @@ func pngUnpredict(in []byte, cols, colors, bpc int) []byte {
 			case 2:
 				cur[i] += b
 			case 3:
-				cur[i] += byte((int(a) + int(b)) / 2)
+				cur[i] += byte(((int(a) + int(b)) / 2) & 0xFF) // never above 255
 			case 4:
 				pa, pb, pc := abs(int(b)-int(c)), abs(int(a)-int(c)), abs(int(a)+int(b)-2*int(c))
 				switch {
@@ -643,7 +648,7 @@ func ascii85(b []byte) []byte {
 			v = v*85 + uint32(g[i])
 		}
 		for i := 0; i < k-1; i++ {
-			out = append(out, byte(v>>(24-8*uint(i))))
+			out = append(out, byte((v>>(24-8*uint(i)))&0xFF))
 		}
 	}
 	for i := 0; i < len(b); i++ {

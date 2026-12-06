@@ -155,7 +155,13 @@ func (d *pdfDoc) imageFile(st pdfStream) (pageImage, error) {
 	}
 	maxv := 1<<uint(bpc) - 1
 	scale := func(v int) uint8 {
-		x := uint8(v * 255 / maxv)
+		n := v * 255 / maxv
+		if n < 0 {
+			n = 0
+		} else if n > 255 {
+			n = 255
+		}
+		x := uint8(n & 0xFF)
 		if inv {
 			x = 255 - x
 		}
