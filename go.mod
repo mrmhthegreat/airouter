@@ -4,7 +4,7 @@ go 1.26.11
 
 require (
 	github.com/mattn/go-sqlite3 v1.14.53
-	modernc.org/sqlite v1.63.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
