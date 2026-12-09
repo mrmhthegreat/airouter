@@ -51,7 +51,7 @@ type ProviderStatus struct {
 // that tenant's own providers plus shared ones; pass "" for the admin (all) view.
 func (r *Router) Status(ctx context.Context, tenantID string) []ProviderStatus {
 	now := r.now()
-	var out []ProviderStatus
+	out := []ProviderStatus{} // never nil: a nil slice is JSON null and breaks the web UI
 	for _, c := range r.snapshot(ctx) {
 		if tenantID != "" && c.cfg.TenantID != "" && c.cfg.TenantID != tenantID {
 			continue

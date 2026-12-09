@@ -1,0 +1,164 @@
+diff --git a/pkg/router/status.go b/pkg/router/status.go
+index 8982e2c..cdd6e29 100755
+--- a/pkg/router/status.go
++++ b/pkg/router/status.go
+@@ -51,7 +51,7 @@ type ProviderStatus struct {
+ // that tenant's own providers plus shared ones; pass "" for the admin (all) view.
+ func (r *Router) Status(ctx context.Context, tenantID string) []ProviderStatus {
+ 	now := r.now()
+-	var out []ProviderStatus
++	out := []ProviderStatus{} // never nil: a nil slice is JSON null and breaks the web UI
+ 	for _, c := range r.snapshot(ctx) {
+ 		if tenantID != "" && c.cfg.TenantID != "" && c.cfg.TenantID != tenantID {
+ 			continue
+diff --git a/pkg/server/me.go b/pkg/server/me.go
+index 62cc0e4..3c64d3b 100755
+--- a/pkg/server/me.go
++++ b/pkg/server/me.go
+@@ -77,6 +77,14 @@ func meErr(w http.ResponseWriter, err error) {
+ 	writeErr(w, code, err.Error(), nil)
+ }
+ 
++// nz turns a nil slice into an empty one so it is encoded as [] and not null.
++func nz(s []string) []string {
++	if s == nil {
++		return []string{}
++	}
++	return s
++}
++
+ func decode(w http.ResponseWriter, r *http.Request, v any, max int64) bool {
+ 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, max)).Decode(v); err != nil {
+ 		writeErr(w, 400, "invalid JSON body: "+err.Error(), nil)
+@@ -243,7 +251,7 @@ func (s *apiServer) meCatalogAdd(w http.ResponseWriter, r *http.Request, t *type
+ 		meErr(w, err)
+ 		return
+ 	}
+-	writeJSON(w, 200, map[string]any{"added": added, "skipped": skipped})
++	writeJSON(w, 200, map[string]any{"added": nz(added), "skipped": nz(skipped)})
+ }
+ 
+ func (s *apiServer) meOllama(w http.ResponseWriter, r *http.Request, t *types.Tenant) {
+@@ -263,7 +271,7 @@ func (s *apiServer) meOllamaAdd(w http.ResponseWriter, r *http.Request, t *types
+ 		return
+ 	}
+ 	added, skipped := s.r.AddTenantOllama(r.Context(), t.ID, b.Models)
+-	writeJSON(w, 200, map[string]any{"added": added, "skipped": skipped})
++	writeJSON(w, 200, map[string]any{"added": nz(added), "skipped": nz(skipped)})
+ }
+ 
+ func (s *apiServer) meImport(w http.ResponseWriter, r *http.Request, t *types.Tenant) {
+@@ -278,7 +286,7 @@ func (s *apiServer) meImport(w http.ResponseWriter, r *http.Request, t *types.Te
+ 		return
+ 	}
+ 	added, failed := s.r.ImportTenantProviders(r.Context(), t.ID, f.Providers)
+-	writeJSON(w, 200, map[string]any{"added": added, "failed": failed})
++	writeJSON(w, 200, map[string]any{"added": nz(added), "failed": failed})
+ }
+ 
+ func (s *apiServer) meExport(w http.ResponseWriter, r *http.Request, t *types.Tenant) {
+@@ -361,5 +369,5 @@ func (s *apiServer) meBootstrap(w http.ResponseWriter, r *http.Request, t *types
+ 		meErr(w, err)
+ 		return
+ 	}
+-	writeJSON(w, 200, map[string]any{"tenant": t.ID, "added": added, "skipped": skipped})
++	writeJSON(w, 200, map[string]any{"tenant": t.ID, "added": nz(added), "skipped": nz(skipped)})
+ }
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 0bd435c..228deac 100755
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -495,8 +495,8 @@ func (s *apiServer) bootstrap(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 	writeJSON(w, 200, map[string]any{
+-		"added":                added,
+-		"skipped":              skipped,
++		"added":                nz(added),
++		"skipped":              nz(skipped),
+ 		"verified":             preset.CatalogVerifiedOn().Format("2006-01-02"),
+ 		"categories_used":      categoriesLabel(categories),
+ 		"available_categories": preset.Categories,
+@@ -614,6 +614,9 @@ func (s *apiServer) listTenants(w http.ResponseWriter, r *http.Request) {
+ 		writeErr(w, 500, err.Error(), nil)
+ 		return
+ 	}
++	if ts == nil {
++		ts = []types.Tenant{}
++	}
+ 	writeJSON(w, 200, ts)
+ }
+ 
+diff --git a/pkg/server/web/index.html b/pkg/server/web/index.html
+index 73e5b60..00c1cac 100755
+--- a/pkg/server/web/index.html
++++ b/pkg/server/web/index.html
+@@ -953,7 +953,7 @@ $("inForm").addEventListener("submit", async (e) => {
+ /* ---------- admin ---------- */
+ async function loadAdmin() {
+   try {
+-    const ps = await api("/v1/providers");
++    const ps = (await api("/v1/providers")) || [];
+     const ok = ps.filter((p) => p.state === "ok").length, vis = ps.filter((p) => (p.caps || []).length).length;
+     $("admKpis").replaceChildren(
+       h("div", { class: "card kpi" }, h("b", {}, ps.length), h("span", {}, "models configured")),
+@@ -970,7 +970,7 @@ async function loadAdmin() {
+           h("button", { class: "btn ghost small", onclick: () => act(p.id, "reset") }, "Retry now"),
+           h("button", { class: "btn ghost small", onclick: () => act(p.id, p.state === "disabled" ? "enable" : "disable") }, p.state === "disabled" ? "Enable" : "Disable"),
+           h("button", { class: "btn ghost small", onclick: () => setKey(p) }, "Set key")))))));
+-    const ts = await api("/v1/tenants");
++    const ts = (await api("/v1/tenants")) || [];
+     $("tenantTable").replaceChildren(h("thead", {}, h("tr", {}, ...["Tenant", "Daily cap", "Created", ""].map((x) => h("th", {}, x)))),
+       h("tbody", {}, ...ts.map((t) => h("tr", {}, h("td", {}, t.id), h("td", {}, t.daily_request_limit || "None"), h("td", { class: "muted" }, (t.created_at || "").slice(0, 10)),
+         h("td", {}, h("button", { class: "btn ghost small", onclick: () => rotate(t.id) }, "Rotate key"))))));
+@@ -994,7 +994,7 @@ $("addTenant").onclick = async () => {
+   try { const r = await post("/v1/tenants", { id, daily_request_limit: parseInt($("newLimit").value || "0", 10) || 0 }); showKey("Tenant " + id + " created.", r.api_key); $("newTenant").value = ""; loadAdmin(); } catch (e) { toast(explain(e)); }
+ };
+ $("bootstrap").onclick = async () => {
+-  try { const r = await post("/v1/bootstrap" + ($("storeKeys").checked ? "?store_keys=1" : "")); toast("Added " + r.added.length + ", skipped " + r.skipped.length); loadAdmin(); } catch (e) { toast(explain(e)); }
++  try { const r = await post("/v1/bootstrap" + ($("storeKeys").checked ? "?store_keys=1" : "")); toast("Added " + (r.added || []).length + ", skipped " + (r.skipped || []).length); loadAdmin(); } catch (e) { toast(explain(e)); }
+ };
+ 
+ /* ---------- my models ---------- */
+@@ -1004,7 +1004,7 @@ async function loadMine() {
+     try { const ts = await api("/v1/tenants"); $("actTenant").replaceChildren(...ts.map((t) => h("option", { value: t.id }, t.id))); ACT_AS = $("actTenant").value; $("actAs").classList.remove("hidden"); } catch (e) {}
+   }
+   try {
+-    const d = await api("/v1/me/providers"); MINE = d.own;
++    const d = await api("/v1/me/providers"); d.own = d.own || []; d.shared = d.shared || []; MINE = d.own;
+     $("myEmpty").classList.toggle("hidden", d.own.length > 0);
+     $("myTable").replaceChildren(...(d.own.length ? [h("thead", {}, h("tr", {}, ...["", "Model", "Reads", "Key", "Used today", "Limits", ""].map((x) => h("th", {}, x)))),
+       h("tbody", {}, ...d.own.map((p) => h("tr", {}, h("td", {}, h("span", { class: "dot " + stateClass(p.state), title: p.state })),
+@@ -1022,7 +1022,7 @@ async function loadMine() {
+           h("button", { class: "btn ghost small danger", onclick: () => removeMine(p) }, "Remove"))))))] : []));
+     const n = d.shared.length;
+     $("sharedNote").textContent = n ? n + " shared model" + (n > 1 ? "s" : "") + " from the server owner also serve your requests after yours: " + d.shared.slice(0, 6).map((x) => x.name).join(", ") + (n > 6 ? ", …" : "") + "." : "No shared models are set up on this server.";
+-    CATALOG = await api("/v1/me/catalog"); renderCatalog();
++    CATALOG = await api("/v1/me/catalog"); CATALOG.providers = CATALOG.providers || []; CATALOG.models = CATALOG.models || []; renderCatalog();
+   } catch (e) { toast(explain(e)); }
+ }
+ $("actTenant").addEventListener("change", () => { ACT_AS = $("actTenant").value; loadMine(); loadModels(); loadConvs(); });
+@@ -1065,12 +1065,12 @@ $("catAdd").onclick = async () => {
+   if (!$("catKey").value.trim()) { $("catMsg").textContent = "Paste your API key first."; return; }
+   try {
+     const r = await post("/v1/me/catalog/add", { preset: $("catProv").value, api_key: $("catKey").value.trim(), models });
+-    $("catKey").value = ""; $("catMsg").textContent = "Added " + r.added.length + (r.skipped && r.skipped.length ? ". Skipped: " + r.skipped.join("; ") : ""); loadMine(); loadModels();
++    $("catKey").value = ""; $("catMsg").textContent = "Added " + (r.added || []).length + (r.skipped && r.skipped.length ? ". Skipped: " + r.skipped.join("; ") : ""); loadMine(); loadModels();
+   } catch (e) { $("catMsg").textContent = explain(e); }
+ };
+ async function loadOllama() {
+   try {
+-    const d = await api("/v1/me/ollama"); const have = new Set(MINE.map((p) => p.model));
++    const d = await api("/v1/me/ollama"); d.models = d.models || []; const have = new Set(MINE.map((p) => p.model));
+     $("ollamaInfo").textContent = d.available ? (d.models.length ? "Models installed on this server's Ollama. They run on the server's hardware and never hit a quota. airouter asks Ollama which ones can see images." : "Ollama is running but has no models. Install one with: ollama pull gemma3:4b") : d.error;
+     $("ollamaModels").replaceChildren(...d.models.map((m) => h("label", { class: "inline", style: "margin:0 0 8px" },
+       h("input", Object.assign({ type: "checkbox", value: m.name, class: "olChk" }, have.has(m.name) ? { disabled: "disabled" } : {})),
+@@ -1080,7 +1080,7 @@ async function loadOllama() {
+ $("ollamaRefresh").onclick = loadOllama;
+ $("ollamaAdd").onclick = async () => {
+   const models = [...document.querySelectorAll(".olChk:checked")].map((c) => c.value); if (!models.length) { $("ollamaMsg").textContent = "Tick at least one model."; return; }
+-  try { const r = await post("/v1/me/ollama/add", { models }); $("ollamaMsg").textContent = "Added " + r.added.length + (r.skipped && r.skipped.length ? ". Skipped: " + r.skipped.join("; ") : ""); await loadMine(); loadOllama(); loadModels(); } catch (e) { $("ollamaMsg").textContent = explain(e); }
++  try { const r = await post("/v1/me/ollama/add", { models }); $("ollamaMsg").textContent = "Added " + (r.added || []).length + (r.skipped && r.skipped.length ? ". Skipped: " + r.skipped.join("; ") : ""); await loadMine(); loadOllama(); loadModels(); } catch (e) { $("ollamaMsg").textContent = explain(e); }
+ };
+ $("jsonFile").addEventListener("change", async (e) => { const f = e.target.files[0]; if (f) $("jsonIn").value = await f.text(); });
+ $("jsonImport").onclick = async () => {

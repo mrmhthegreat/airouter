@@ -77,6 +77,14 @@ func meErr(w http.ResponseWriter, err error) {
 	writeErr(w, code, err.Error(), nil)
 }
 
+// nz turns a nil slice into an empty one so it is encoded as [] and not null.
+func nz(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
 func decode(w http.ResponseWriter, r *http.Request, v any, max int64) bool {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, max)).Decode(v); err != nil {
 		writeErr(w, 400, "invalid JSON body: "+err.Error(), nil)
@@ -243,7 +251,7 @@ func (s *apiServer) meCatalogAdd(w http.ResponseWriter, r *http.Request, t *type
 		meErr(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]any{"added": added, "skipped": skipped})
+	writeJSON(w, 200, map[string]any{"added": nz(added), "skipped": nz(skipped)})
 }
 
 func (s *apiServer) meOllama(w http.ResponseWriter, r *http.Request, t *types.Tenant) {
@@ -263,7 +271,7 @@ func (s *apiServer) meOllamaAdd(w http.ResponseWriter, r *http.Request, t *types
 		return
 	}
 	added, skipped := s.r.AddTenantOllama(r.Context(), t.ID, b.Models)
-	writeJSON(w, 200, map[string]any{"added": added, "skipped": skipped})
+	writeJSON(w, 200, map[string]any{"added": nz(added), "skipped": nz(skipped)})
 }
 
 func (s *apiServer) meImport(w http.ResponseWriter, r *http.Request, t *types.Tenant) {
@@ -278,7 +286,7 @@ func (s *apiServer) meImport(w http.ResponseWriter, r *http.Request, t *types.Te
 		return
 	}
 	added, failed := s.r.ImportTenantProviders(r.Context(), t.ID, f.Providers)
-	writeJSON(w, 200, map[string]any{"added": added, "failed": failed})
+	writeJSON(w, 200, map[string]any{"added": nz(added), "failed": failed})
 }
 
 func (s *apiServer) meExport(w http.ResponseWriter, r *http.Request, t *types.Tenant) {
@@ -361,5 +369,5 @@ func (s *apiServer) meBootstrap(w http.ResponseWriter, r *http.Request, t *types
 		meErr(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]any{"tenant": t.ID, "added": added, "skipped": skipped})
+	writeJSON(w, 200, map[string]any{"tenant": t.ID, "added": nz(added), "skipped": nz(skipped)})
 }

@@ -495,8 +495,8 @@ func (s *apiServer) bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{
-		"added":                added,
-		"skipped":              skipped,
+		"added":                nz(added),
+		"skipped":              nz(skipped),
 		"verified":             preset.CatalogVerifiedOn().Format("2006-01-02"),
 		"categories_used":      categoriesLabel(categories),
 		"available_categories": preset.Categories,
@@ -613,6 +613,9 @@ func (s *apiServer) listTenants(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeErr(w, 500, err.Error(), nil)
 		return
+	}
+	if ts == nil {
+		ts = []types.Tenant{}
 	}
 	writeJSON(w, 200, ts)
 }
