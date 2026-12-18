@@ -57,6 +57,12 @@ type Store interface {
 	SetTenantHistory(ctx context.Context, tenantID string, off bool) error
 	// SetProviderCaps stores a model's capabilities and where they came from.
 	SetProviderCaps(ctx context.Context, id int64, caps []string, source string) error
+	// GetContextSummary returns the saved rolling summary of a conversation; nil, nil when there is none.
+	GetContextSummary(ctx context.Context, tenantID, conversationID string) (*types.ContextSummary, error)
+	// SaveContextSummary inserts or replaces the summary of a conversation.
+	SaveContextSummary(ctx context.Context, s types.ContextSummary) error
+	// DeleteContextSummary removes a conversation's summary (no error when there is none).
+	DeleteContextSummary(ctx context.Context, tenantID, conversationID string) error
 
 	// Voices ---------------------------------------------------------------
 	// SaveVoice records a cloned voice (insert or update by VoiceID).
@@ -133,6 +139,7 @@ type MemoryStore struct {
 	pauses    map[int64]pauseVal
 	voices    map[string]types.VoiceRecord
 	history   []types.HistoryEntry
+	summaries map[string]types.ContextSummary // tenant|conversation
 }
 
 // NewMemoryStore returns an empty in-memory store.

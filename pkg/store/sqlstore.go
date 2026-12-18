@@ -51,7 +51,11 @@ CREATE TABLE IF NOT EXISTS history(
   tokens INTEGER NOT NULL DEFAULT 0, latency_ms INTEGER NOT NULL DEFAULT 0, truncated INTEGER NOT NULL DEFAULT 0,
   data TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS history_tenant_time ON history(tenant_id, created_ns DESC);
-CREATE INDEX IF NOT EXISTS history_conv ON history(tenant_id, conversation_id, created_ns);`
+CREATE INDEX IF NOT EXISTS history_conv ON history(tenant_id, conversation_id, created_ns);
+CREATE TABLE IF NOT EXISTS context_summaries(
+  tenant_id TEXT NOT NULL, conversation_id TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',
+  covers_until TEXT NOT NULL DEFAULT '', turns INTEGER NOT NULL DEFAULT 0, updated_ns INTEGER NOT NULL,
+  PRIMARY KEY(tenant_id, conversation_id));`
 
 // NewSQLStore runs the schema migration and returns a ready store. It also pins
 // the connection pool to a single open connection, which is the right setting

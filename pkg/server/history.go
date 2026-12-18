@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -180,7 +181,11 @@ func (s *apiServer) getConversation(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
-	writeJSON(w, 200, map[string]any{"conversation_id": id, "title": title, "entries": es})
+	out := map[string]any{"conversation_id": id, "title": title, "entries": es}
+	if sum, err := s.r.ConversationContextSummary(r.Context(), t.ID, id); err == nil && sum != nil {
+		out["summary"] = sum
+	}
+	writeJSON(w, 200, out)
 }
 
 // deleteConversation handles DELETE /v1/conversations/{id}.
@@ -236,4 +241,77 @@ func clipRunes(s string, n int) string {
 		return string(r[:n]) + "…"
 	}
 	return s
+}
+
+// conversationSummary handles GET /v1/conversations/{id}/summary: the saved rolling summary, or {"summary":null}.
+func (s *apiServer) conversationSummary(w http.ResponseWriter, r *http.Request) {
+	t, ok := s.resolveTenant(w, r)
+	if !ok {
+		return
+	}
+	sum, err := s.r.ConversationContextSummary(r.Context(), t.ID, r.PathValue("id"))
+	if err != nil {
+		writeRouterErr(w, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"conversation_id": r.PathValue("id"), "summary": sum})
+}
+
+// summarizeConversation handles POST /v1/conversations/{id}/summarize {"keep": 0}: summarize now.
+// keep = how many of the latest turns stay out of the summary (default 0 = summarize everything).
+func (s *apiServer) summarizeConversation(w http.ResponseWriter, r *http.Request) {
+	t, ok := s.resolveTenant(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Keep int `json:"keep"`
+	}
+	if r.ContentLength != 0 {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&in); err != nil && err != io.EOF {
+			writeErr(w, 400, `send {"keep": 0}`, nil)
+			return
+		}
+	}
+	sum, err := s.r.SummarizeConversation(r.Context(), t.ID, r.PathValue("id"), in.Keep)
+	if err != nil {
+		if errors.Is(err, types.ErrNotFound) {
+			writeErr(w, 404, "nothing to summarize yet: this conversation has no answered messages", nil)
+			return
+		}
+		writeRouterErr(w, err)
+		return
+	}
+	writeJSON(w, 200, sum)
+}
+
+// forkConversation handles POST /v1/conversations/{id}/fork {"new_id": "..."}: start a new
+// conversation that carries this one forward as a summary. The old one is left untouched.
+func (s *apiServer) forkConversation(w http.ResponseWriter, r *http.Request) {
+	t, ok := s.resolveTenant(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		NewID string `json:"new_id"`
+	}
+	if r.ContentLength != 0 {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&in); err != nil && err != io.EOF {
+			writeErr(w, 400, `send {"new_id": "optional-id"}`, nil)
+			return
+		}
+	}
+	if in.NewID == "" {
+		in.NewID = "c-" + strings.TrimPrefix(randID(), "chatcmpl-air-")[:12]
+	}
+	sum, err := s.r.ForkConversation(r.Context(), t.ID, r.PathValue("id"), in.NewID)
+	if err != nil {
+		if errors.Is(err, types.ErrNotFound) {
+			writeErr(w, 404, "nothing to carry forward: this conversation has no answered messages", nil)
+			return
+		}
+		writeRouterErr(w, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"conversation_id": in.NewID, "summary": sum})
 }

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -71,6 +72,8 @@ func meErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, types.ErrNotFound):
 		code = 404
+	case errors.Is(err, types.ErrConflict):
+		code = 409
 	case errors.Is(err, types.ErrUnauthorized), errors.Is(err, types.ErrUnknownTenant):
 		code = 401
 	}
@@ -234,7 +237,7 @@ func (s *apiServer) meCatalog(w http.ResponseWriter, r *http.Request, t *types.T
 		}
 	}
 	sort.SliceStable(provs, func(i, j int) bool { return provs[i].Preset < provs[j].Preset })
-	writeJSON(w, 200, map[string]any{"providers": provs, "models": models, "verified_on": preset.CatalogVerifiedOn().Format("2006-01-02")})
+	writeJSON(w, 200, map[string]any{"providers": provs, "models": models, "verified_on": preset.CatalogVerifiedOn().Format("2006-01-02"), "custom_urls": s.r.AllowsCustomBaseURL()})
 }
 
 func (s *apiServer) meCatalogAdd(w http.ResponseWriter, r *http.Request, t *types.Tenant) {
@@ -275,14 +278,35 @@ func (s *apiServer) meOllamaAdd(w http.ResponseWriter, r *http.Request, t *types
 }
 
 func (s *apiServer) meImport(w http.ResponseWriter, r *http.Request, t *types.Tenant) {
+	// Accept {"providers":[...]} (the export format), a bare [...] list, or one provider object.
+	var raw json.RawMessage
+	if !decode(w, r, &raw, 1<<20) {
+		return
+	}
 	var f struct {
 		Providers []types.ProviderConfig `json:"providers"`
 	}
-	if !decode(w, r, &f, 1<<20) {
-		return
+	trimmed := bytes.TrimSpace(raw)
+	switch {
+	case len(trimmed) > 0 && trimmed[0] == '[':
+		if err := json.Unmarshal(trimmed, &f.Providers); err != nil {
+			writeErr(w, 400, "invalid provider list: "+err.Error(), nil)
+			return
+		}
+	default:
+		if err := json.Unmarshal(trimmed, &f); err != nil {
+			writeErr(w, 400, "invalid JSON: "+err.Error(), nil)
+			return
+		}
+		if len(f.Providers) == 0 {
+			var one types.ProviderConfig
+			if json.Unmarshal(trimmed, &one) == nil && (one.Preset != "" || one.Model != "") {
+				f.Providers = []types.ProviderConfig{one}
+			}
+		}
 	}
 	if len(f.Providers) == 0 {
-		writeErr(w, 400, `expected {"providers":[ ... ]}`, nil)
+		writeErr(w, 400, `expected {"providers":[ ... ]}, a list of providers, or one provider such as {"preset":"groq","model":"openai/gpt-oss-20b","api_key":"..."}`, nil)
 		return
 	}
 	added, failed := s.r.ImportTenantProviders(r.Context(), t.ID, f.Providers)

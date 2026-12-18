@@ -185,13 +185,20 @@ func (r *Router) Generate(ctx context.Context, req types.Request) (*types.Respon
 		req.TenantID = types.DefaultTenantID
 	}
 	sent := req
-	if req.HistoryTurns != 0 {
+	var ctxInfo *types.ContextInfo
+	if err := checkContextMode(req.ContextMode); err != nil {
+		return nil, err
+	}
+	if req.HistoryTurns != 0 || req.ContextMode == ContextSummary {
 		var err error
-		if req, err = r.withHistoryContext(ctx, req); err != nil {
+		if req, ctxInfo, err = r.withHistoryContext(ctx, req); err != nil {
 			return nil, err
 		}
 	}
 	resp, err := r.generate(ctx, req)
+	if resp != nil {
+		resp.Context = ctxInfo
+	}
 	if r.historyOn(ctx, sent.TenantID, sent.NoHistory) {
 		e := r.baseEntry(types.HistoryChat, sent.TenantID, sent.ConversationID, start, err)
 		e.System, e.Metadata = sent.System, sent.Metadata
@@ -267,67 +274,6 @@ func failedAttachmentMeta(req types.Request) []types.AttachmentResult {
 	}
 	add(req.Attachments)
 	return out
-}
-
-// withHistoryContext puts the last N turns of the conversation, from saved
-// history, in front of the request. The saved entry of THIS request keeps only
-// what the caller sent, so history does not grow with every turn.
-func (r *Router) withHistoryContext(ctx context.Context, req types.Request) (types.Request, error) {
-	switch {
-	case req.HistoryTurns < 0 || req.HistoryTurns > maxHistoryTurns:
-		return req, fmt.Errorf("%w: history_turns must be between 1 and %d", types.ErrBadRequest, maxHistoryTurns)
-	case req.ConversationID == "":
-		return req, fmt.Errorf("%w: history_turns needs a conversation_id", types.ErrBadRequest)
-	case !r.hist.opts.Enabled:
-		return req, fmt.Errorf("%w: history_turns needs history to be turned on", types.ErrBadRequest)
-	}
-	t, err := r.store.TenantByID(ctx, req.TenantID)
-	if err != nil {
-		return req, err
-	}
-	if t == nil {
-		return req, types.ErrUnknownTenant
-	}
-	if t.NoHistory {
-		return req, fmt.Errorf("%w: history is turned off for this tenant", types.ErrBadRequest)
-	}
-	entries, _, err := r.store.ListHistory(ctx, types.HistoryQuery{TenantID: req.TenantID, Kind: types.HistoryChat,
-		ConversationID: req.ConversationID, Status: "ok", Limit: req.HistoryTurns})
-	if err != nil {
-		return req, err
-	}
-	var turns [][2]types.Message // newest first
-	budget := maxHistoryContextChars
-	for _, e := range entries {
-		if strings.TrimSpace(e.Response) == "" {
-			continue
-		}
-		user := e.Prompt
-		if len(e.Attachments) > 0 {
-			var names []string
-			for _, a := range e.Attachments {
-				names = append(names, a.Filename)
-			}
-			user += "\n[earlier attachments, not sent again: " + strings.Join(names, ", ") + "]"
-		}
-		cost := len(user) + len(e.Response)
-		if cost > budget {
-			break
-		}
-		budget -= cost
-		turns = append(turns, [2]types.Message{{Role: "user", Content: user}, {Role: "assistant", Content: e.Response}})
-	}
-	var msgs []types.Message
-	for i := len(turns) - 1; i >= 0; i-- { // oldest first
-		msgs = append(msgs, turns[i][0], turns[i][1])
-	}
-	cur := req.Messages
-	if len(cur) == 0 && req.Prompt != "" {
-		cur = []types.Message{{Role: "user", Content: req.Prompt}}
-	}
-	req.Messages = append(msgs, cur...)
-	req.Prompt = ""
-	return req, nil
 }
 
 // ---- speech, transcription, embeddings -------------------------------------------

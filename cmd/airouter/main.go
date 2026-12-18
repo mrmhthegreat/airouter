@@ -9,6 +9,7 @@ package main
 import (
 	"fmt"
 	"os"
+	_ "time/tzdata" // embed the IANA zone database (Windows has none)
 
 	"github.com/mrmhthegreat/airouter/pkg/clicmd"
 )

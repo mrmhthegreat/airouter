@@ -31,6 +31,8 @@ func mapErr(err error) (code int, typ string, extra map[string]any) {
 		return 503, "providers_busy", map[string]any{"retry_after_seconds": int64(ex.RetryAfter.Seconds()) + 1, "reasons": ex.Reasons}
 	case errors.As(err, &tl):
 		return 429, "rate_limit", map[string]any{"retry_after_seconds": int64(tl.RetryAfter.Seconds()) + 1}
+	case errors.Is(err, types.ErrConflict):
+		return 409, "conflict", nil
 	case errors.Is(err, types.ErrBadRequest):
 		var br *types.BadRequestError
 		if errors.As(err, &br) {

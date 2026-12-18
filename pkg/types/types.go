@@ -201,10 +201,20 @@ type Request struct {
 	// HistoryTurns > 0 puts the last N turns of that conversation (from saved history)
 	// in front of this request as context. NoHistory skips saving this request.
 	// Metadata is saved with the entry (up to 20 short key/value pairs).
-	ConversationID string            `json:"conversation_id,omitempty"`
-	HistoryTurns   int               `json:"history_turns,omitempty"`
-	NoHistory      bool              `json:"no_history,omitempty"`
-	Metadata       map[string]string `json:"metadata,omitempty"`
+	ConversationID string `json:"conversation_id,omitempty"`
+	HistoryTurns   int    `json:"history_turns,omitempty"`
+	// ContextMode picks how earlier turns of the conversation are brought back:
+	//   "" or "recent"  the last HistoryTurns turns, as they were (oldest dropped when over ContextChars)
+	//   "summary"       keep the last HistoryTurns turns (default 6) word for word and fold everything
+	//                   older into a short rolling summary, so a long chat can go on without hitting a
+	//                   model's limit. The summary is saved with the conversation and reused.
+	// Both need ConversationID and history turned on.
+	ContextMode string `json:"context_mode,omitempty"`
+	// ContextChars caps the characters of earlier conversation sent along with a request
+	// (default 60000, at most 400000). Roughly four characters make one token.
+	ContextChars int               `json:"context_chars,omitempty"`
+	NoHistory    bool              `json:"no_history,omitempty"`
+	Metadata     map[string]string `json:"metadata,omitempty"`
 
 	// OnToken, when set, receives the answer as it is generated (real streaming from
 	// providers that support it). It is always called at least once with the text
@@ -236,6 +246,31 @@ type Response struct {
 	ID string `json:"id,omitempty"`
 	// Attachments says what happened to each attached file (native, read as text, skipped).
 	Attachments []AttachmentResult `json:"attachments,omitempty"`
+	// Context says what earlier conversation was sent along (nil when none was asked for).
+	Context *ContextInfo `json:"context,omitempty"`
+}
+
+// ContextInfo describes the earlier conversation that Generate put in front of a request.
+type ContextInfo struct {
+	Mode            string `json:"mode"`                       // recent | summary
+	TurnsSent       int    `json:"turns_sent"`                 // earlier turns sent word for word
+	TurnsSummarized int    `json:"turns_summarized,omitempty"` // earlier turns that the summary stands for
+	SummaryChars    int    `json:"summary_chars,omitempty"`
+	CharsUsed       int    `json:"chars_used"`            // characters of earlier conversation sent
+	Limit           int    `json:"limit"`                 // the budget that applied (ContextChars)
+	Trimmed         bool   `json:"trimmed,omitempty"`     // some earlier turns were left out to fit the budget
+	NewSummary      bool   `json:"new_summary,omitempty"` // this request built or refreshed the summary
+	Warning         string `json:"warning,omitempty"`     // e.g. the summary could not be refreshed, older turns were left out instead
+}
+
+// ContextSummary is the saved rolling summary of one conversation.
+type ContextSummary struct {
+	TenantID       string    `json:"tenant_id"`
+	ConversationID string    `json:"conversation_id"`
+	Text           string    `json:"summary"`
+	CoversUntil    string    `json:"covers_until,omitempty"` // history id of the newest turn the summary includes
+	Turns          int       `json:"turns"`                  // how many turns it stands for
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 // ----- errors ---------------------------------------------------------------
@@ -252,6 +287,8 @@ var (
 	// ErrBadRequest marks a request the caller must fix (empty prompt, ...).
 	// Test with errors.Is.
 	ErrBadRequest = errors.New("airouter: bad request")
+	// ErrConflict means the thing to create already exists (for example a tenant id).
+	ErrConflict = errors.New("airouter: already exists")
 	// ErrTimeout means the whole request ran out of time (Options.RequestTimeout).
 	ErrTimeout = errors.New("airouter: request timed out")
 )

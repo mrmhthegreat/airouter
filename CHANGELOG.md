@@ -4,6 +4,29 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Long chats can go on: `context_mode` (`recent` or `summary`) and `context_chars` on chat requests. In `summary` mode the
+  last `history_turns` turns are sent word for word and older turns are folded into a rolling summary written by one of
+  the pool's models, saved with the conversation and refreshed in batches. If a summary cannot be written the request
+  still goes through, with `airouter.context.warning` set. `GET /v1/conversations/{id}/summary`,
+  `POST /v1/conversations/{id}/summarize` and `POST /v1/conversations/{id}/fork` (continue in a new conversation from
+  a summary). The web chat has Memory, Turns and Limit controls, Summarize and Continue in new chat. Summaries are deleted
+  with their conversation, by retention purge and by "delete all".
+- Admin web UI: add models to the shared pool with a pasted key (`POST /v1/providers/catalog`), add any model by id
+  (with or without a preset), edit limits (`POST /v1/providers/{id}/limits`) and remove shared models. The free-tier
+  button lists why models were skipped.
+- My models: add a model that is not in the list; JSON import also accepts a bare list or one provider.
+
+### Fixed
+- Creating a tenant validates the id (letters, digits, `.`, `_`, `-`), answers `409` for a duplicate instead of a raw SQL
+  error, and accepts the daily limit as text.
+- The web UI no longer acts as the first tenant alphabetically after visiting My models; the tenant list refreshes after
+  a tenant is created.
+- Updating a shared model through `POST /v1/providers` without an `api_key` no longer erases its stored key.
+- Web UI errors stay on screen longer, can be dismissed, and network failures, timeouts and proxy error pages are explained.
+
 ## [2.2.0]
 
 ### Added

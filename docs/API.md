@@ -97,6 +97,8 @@ Generate text (or JSON). Tries providers in priority order and fails over automa
 | `attach_mode` | `"native"` \| `"text"` | no | `native`: never convert files to text. `text`: read PDFs and documents as text. Empty: automatic. |
 | `conversation_id` | string | no | Groups this request with others in saved history. |
 | `history_turns` | integer | no | Put the last N turns (1 to 50) of `conversation_id` in front of this request as context. |
+| `context_mode` | string | no | `recent` (default) sends the last turns as they were. `summary` sends the last `history_turns` (default 6) word for word plus a saved rolling summary of everything older, so a long chat keeps going. Needs `conversation_id` and history on. |
+| `context_chars` | integer | no | Most characters of earlier conversation to send (default 60000, max 400000; about 4 characters per token). `airouter.context` in the answer says what was sent (`turns_sent`, `turns_summarized`, `chars_used`, `limit`, `new_summary`, `warning`). |
 | `no_history` | boolean | no | Do not save this request. |
 | `metadata` | object | no | Up to 20 short string pairs saved with the history entry. |
 | `strategy` | `"priority"` \| `"spread"` | no | `priority` (default) tries the lowest priority number first. `spread` balances load. |
@@ -669,3 +671,17 @@ Presets: `groq`, `gemini`, `gemma`, `gemini-tts`, `elevenlabs`, `openrouter`, `m
 | 200 but empty / invalid JSON (JSON mode) | Try next provider, no penalty |
 
 Each provider is tried at most once per request. Timeouts: 60s per upstream call, 2 min per request, and up to 20s wait for a briefly-limited provider.
+
+
+## Long conversations: summaries
+
+`GET /v1/conversations/{id}/summary` returns `{"summary": {...}}` (or `null`). `POST /v1/conversations/{id}/summarize`
+with `{"keep": 0}` writes a summary now (`keep` latest turns stay out of it). `POST /v1/conversations/{id}/fork` with
+`{"new_id": "optional"}` starts a new conversation that carries the old one forward as a summary and returns
+`{"conversation_id", "summary"}`; the old conversation is left as it is. All three act for the caller's tenant only.
+
+## Admin: shared models
+
+`POST /v1/providers/catalog` (admin token) `{"preset":"groq","api_key":"...","models":["openai/gpt-oss-20b"]}` adds catalog models to the
+shared pool with a pasted key (no environment variable needed). `POST /v1/providers/{id}/limits` takes
+`{"rpm":30,"rpd":1000,"tpm":0,"workers":2,"priority":10}`. `POST /v1/providers` may omit `name` (it becomes `<preset>-<model>`).

@@ -56,6 +56,8 @@ type oaiChatRequest struct {
 	// airouter extensions
 	ConversationID string         `json:"conversation_id"`
 	HistoryTurns   int            `json:"history_turns"`
+	ContextMode    string         `json:"context_mode"`  // recent | summary
+	ContextChars   int            `json:"context_chars"` // budget for earlier conversation
 	NoHistory      bool           `json:"no_history"`
 	AttachMode     string         `json:"attach_mode"`
 	Metadata       map[string]any `json:"metadata"`
@@ -278,6 +280,7 @@ func (s *apiServer) chatCompletions(w http.ResponseWriter, r *http.Request) {
 	}
 	hc, hn := historyHeaders(r)
 	req.ConversationID, req.HistoryTurns = firstNonEmpty(in.ConversationID, hc), in.HistoryTurns
+	req.ContextMode, req.ContextChars = in.ContextMode, in.ContextChars
 	req.NoHistory, req.AttachMode, req.Metadata = in.NoHistory || hn, in.AttachMode, metadataFrom(in.Metadata)
 	for _, m := range in.Messages {
 		text, atts, err := parseContent(m.Content)
@@ -327,7 +330,7 @@ func (s *apiServer) chatCompletions(w http.ResponseWriter, r *http.Request) {
 				"message": map[string]any{"role": "assistant", "content": content},
 			}},
 			"usage":    map[string]any{"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": resp.Tokens},
-			"airouter": map[string]any{"provider": resp.Provider, "latency_ms": resp.LatencyMS, "attempts": resp.Attempts, "id": resp.ID, "attachments": resp.Attachments},
+			"airouter": map[string]any{"provider": resp.Provider, "latency_ms": resp.LatencyMS, "attempts": resp.Attempts, "id": resp.ID, "attachments": resp.Attachments, "context": resp.Context},
 		})
 		return
 	}

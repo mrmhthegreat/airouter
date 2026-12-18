@@ -98,6 +98,9 @@ func NewHandler(r *router.Router, adminToken string) http.Handler {
 	mux.HandleFunc("POST /v1/rag/query", srv.ragQuery)
 	mux.HandleFunc("POST /v1/rag/voice", srv.ragVoice)
 	mux.HandleFunc("GET /v1/conversations/{id}", srv.getConversation)
+	mux.HandleFunc("GET /v1/conversations/{id}/summary", srv.conversationSummary)
+	mux.HandleFunc("POST /v1/conversations/{id}/summarize", srv.summarizeConversation)
+	mux.HandleFunc("POST /v1/conversations/{id}/fork", srv.forkConversation)
 	mux.HandleFunc("DELETE /v1/conversations/{id}", srv.deleteConversation)
 	mux.HandleFunc("GET /v1/voices", srv.listVoices)
 	mux.HandleFunc("POST /v1/voices/clone", srv.cloneVoice)
@@ -119,6 +122,7 @@ func NewHandler(r *router.Router, adminToken string) http.Handler {
 	mux.HandleFunc("GET /v1/providers", srv.adminOnly(srv.listProviders))
 	mux.HandleFunc("POST /v1/providers", srv.adminOnly(srv.saveProvider))
 	mux.HandleFunc("POST /v1/bootstrap", srv.adminOnly(srv.bootstrap))
+	mux.HandleFunc("POST /v1/providers/catalog", srv.adminOnly(srv.adminCatalogAdd))
 	mux.HandleFunc("DELETE /v1/providers/{id}", srv.adminOnly(srv.deleteProvider))
 	mux.HandleFunc("POST /v1/providers/{id}/{action}", srv.adminOnly(srv.toggleProvider))
 
@@ -451,8 +455,33 @@ func (s *apiServer) saveProvider(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "invalid JSON body: "+err.Error(), nil)
 		return
 	}
+	if p.Name == "" && p.Model != "" { // the web form leaves the name out
+		base := p.Preset
+		if base == "" {
+			base = "custom"
+		}
+		p.Name = base + "-" + p.Model
+	}
+	if p.APIKey != "" {
+		p.APIKeyEnv = "" // a key that was pasted wins over an environment variable
+	}
+	if p.ID != 0 && p.APIKey == "" && p.APIKeyEnv == "" { // an update must not wipe the stored key
+		if ps, err := s.r.Store().ListProviders(r.Context()); err == nil {
+			for _, old := range ps {
+				if old.ID == p.ID {
+					p.APIKey, p.APIKeyEnv = old.APIKey, old.APIKeyEnv
+				}
+			}
+		}
+	}
 	if err := s.r.SaveProvider(r.Context(), &p); err != nil {
-		writeErr(w, 400, err.Error(), nil)
+		code := 400
+		if strings.Contains(err.Error(), "UNIQUE") || strings.Contains(err.Error(), "already exists") {
+			code = 409
+			writeErr(w, code, "a model named \""+p.Name+"\" already exists in the shared pool; change its key instead, or pick another name", nil)
+			return
+		}
+		writeErr(w, code, err.Error(), nil)
 		return
 	}
 	p.APIKey = "" // never echo secrets
@@ -576,6 +605,17 @@ func (s *apiServer) toggleProvider(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"id": id, "paused": false})
+	case "limits":
+		var raw map[string]*int
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&raw); err != nil {
+			writeErr(w, 400, `send numbers, for example {"rpm":30,"rpd":1000,"tpm":0,"workers":2,"priority":10}`, nil)
+			return
+		}
+		if err := s.r.UpdateProviderLimits(r.Context(), id, router.TenantLimits{RPM: raw["rpm"], RPD: raw["rpd"], TPM: raw["tpm"], Workers: raw["workers"], Priority: raw["priority"]}); err != nil {
+			writeRouterErr(w, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"id": id, "ok": true})
 	case "caps":
 		var body struct {
 			Caps []string `json:"caps"`
@@ -604,7 +644,7 @@ func (s *apiServer) toggleProvider(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, 200, map[string]any{"id": id, "caps": caps, "caps_source": src})
 	default:
-		writeErr(w, 400, "use /v1/providers/{id}/enable, /disable, /reset, /key, /caps or /discover", nil)
+		writeErr(w, 400, "use /v1/providers/{id}/enable, /disable, /reset, /key, /limits, /caps or /discover", nil)
 	}
 }
 
@@ -621,14 +661,30 @@ func (s *apiServer) listTenants(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *apiServer) createTenant(w http.ResponseWriter, r *http.Request) {
-	var t types.Tenant
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&t); err != nil {
+	// The daily limit may arrive as a number or as text ("5"), since forms send text.
+	var in struct {
+		ID                string          `json:"id"`
+		Name              string          `json:"name"`
+		TZ                string          `json:"tz"`
+		DailyRequestLimit json.RawMessage `json:"daily_request_limit"`
+		PoolOnlyCap       bool            `json:"pool_only_cap"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&in); err != nil {
 		writeErr(w, 400, "invalid JSON body: "+err.Error(), nil)
 		return
 	}
-	t, key, err := s.r.CreateTenant(r.Context(), t)
+	limit := 0
+	if lim := strings.Trim(strings.TrimSpace(string(in.DailyRequestLimit)), `"`); lim != "" && lim != "null" {
+		n, err := strconv.Atoi(lim)
+		if err != nil {
+			writeErr(w, 400, "daily_request_limit must be a whole number (0 = no limit)", nil)
+			return
+		}
+		limit = n
+	}
+	t, key, err := s.r.CreateTenant(r.Context(), types.Tenant{ID: in.ID, Name: in.Name, TZ: in.TZ, DailyRequestLimit: limit, PoolOnlyCap: in.PoolOnlyCap})
 	if err != nil {
-		writeErr(w, 400, err.Error(), nil)
+		writeRouterErr(w, err)
 		return
 	}
 	writeJSON(w, 201, map[string]any{
@@ -752,4 +808,24 @@ func (s *apiServer) updateTenantCap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, t)
+}
+
+// adminCatalogAdd handles POST /v1/providers/catalog: add catalog models of one provider to the
+// SHARED pool with a pasted API key, so no environment variable is needed.
+func (s *apiServer) adminCatalogAdd(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Preset string   `json:"preset"`
+		APIKey string   `json:"api_key"`
+		Models []string `json:"models"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&b); err != nil {
+		writeErr(w, 400, "invalid JSON body: "+err.Error(), nil)
+		return
+	}
+	added, skipped, err := s.r.AddSharedCatalog(r.Context(), b.Preset, b.APIKey, b.Models)
+	if err != nil {
+		writeRouterErr(w, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"added": nz(added), "skipped": nz(skipped)})
 }

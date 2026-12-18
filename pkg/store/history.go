@@ -168,6 +168,11 @@ func (m *MemoryStore) DeleteHistory(_ context.Context, tenantID string, d types.
 		kept = append(kept, e)
 	}
 	m.history = kept
+	for k, c := range m.summaries { // a summary holds conversation text, so it goes with the conversation
+		if c.TenantID == tenantID && (d.All || (d.ConversationID != "" && c.ConversationID == d.ConversationID) || (!d.Before.IsZero() && c.UpdatedAt.Before(d.Before))) {
+			delete(m.summaries, k)
+		}
+	}
 	return n, nil
 }
 
@@ -184,6 +189,11 @@ func (m *MemoryStore) PurgeHistoryBefore(_ context.Context, t time.Time) (int, e
 		kept = append(kept, e)
 	}
 	m.history = kept
+	for k, c := range m.summaries {
+		if c.UpdatedAt.Before(t) {
+			delete(m.summaries, k)
+		}
+	}
 	return n, nil
 }
 
@@ -393,6 +403,18 @@ func (s *SQLStore) DeleteHistory(ctx context.Context, tenantID string, d types.H
 		return 0, err
 	}
 	n, _ := res.RowsAffected()
+	// A summary holds conversation text, so it goes with the conversation.
+	switch {
+	case d.All:
+		_, _ = s.db.ExecContext(ctx, `DELETE FROM context_summaries WHERE tenant_id=?`, tenantID)
+	default:
+		if d.ConversationID != "" {
+			_, _ = s.db.ExecContext(ctx, `DELETE FROM context_summaries WHERE tenant_id=? AND conversation_id=?`, tenantID, d.ConversationID)
+		}
+		if !d.Before.IsZero() {
+			_, _ = s.db.ExecContext(ctx, `DELETE FROM context_summaries WHERE tenant_id=? AND updated_ns<?`, tenantID, d.Before.UnixNano())
+		}
+	}
 	return int(n), nil
 }
 
@@ -402,6 +424,7 @@ func (s *SQLStore) PurgeHistoryBefore(ctx context.Context, t time.Time) (int, er
 		return 0, err
 	}
 	n, _ := res.RowsAffected()
+	_, _ = s.db.ExecContext(ctx, `DELETE FROM context_summaries WHERE updated_ns<?`, t.UnixNano())
 	return int(n), nil
 }
 
@@ -449,4 +472,67 @@ func (s *SQLStore) SetProviderCaps(ctx context.Context, id int64, caps []string,
 		return types.ErrNotFound
 	}
 	return nil
+}
+
+// ---- context summaries -------------------------------------------------------------
+
+func summaryKey(tenantID, conversationID string) string { return tenantID + "|" + conversationID }
+
+func (m *MemoryStore) GetContextSummary(_ context.Context, tenantID, conversationID string) (*types.ContextSummary, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if s, ok := m.summaries[summaryKey(tenantID, conversationID)]; ok {
+		return &s, nil
+	}
+	return nil, nil
+}
+
+func (m *MemoryStore) SaveContextSummary(_ context.Context, s types.ContextSummary) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.summaries == nil {
+		m.summaries = map[string]types.ContextSummary{}
+	}
+	if s.UpdatedAt.IsZero() {
+		s.UpdatedAt = time.Now().UTC()
+	}
+	m.summaries[summaryKey(s.TenantID, s.ConversationID)] = s
+	return nil
+}
+
+func (m *MemoryStore) DeleteContextSummary(_ context.Context, tenantID, conversationID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.summaries, summaryKey(tenantID, conversationID))
+	return nil
+}
+
+func (s *SQLStore) GetContextSummary(ctx context.Context, tenantID, conversationID string) (*types.ContextSummary, error) {
+	var c types.ContextSummary
+	var ns int64
+	err := s.db.QueryRowContext(ctx, `SELECT tenant_id, conversation_id, summary, covers_until, turns, updated_ns FROM context_summaries WHERE tenant_id=? AND conversation_id=?`,
+		tenantID, conversationID).Scan(&c.TenantID, &c.ConversationID, &c.Text, &c.CoversUntil, &c.Turns, &ns)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	c.UpdatedAt = time.Unix(0, ns).UTC()
+	return &c, nil
+}
+
+func (s *SQLStore) SaveContextSummary(ctx context.Context, c types.ContextSummary) error {
+	if c.UpdatedAt.IsZero() {
+		c.UpdatedAt = time.Now().UTC()
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO context_summaries(tenant_id, conversation_id, summary, covers_until, turns, updated_ns) VALUES(?,?,?,?,?,?)
+		ON CONFLICT(tenant_id, conversation_id) DO UPDATE SET summary=excluded.summary, covers_until=excluded.covers_until, turns=excluded.turns, updated_ns=excluded.updated_ns`,
+		c.TenantID, c.ConversationID, c.Text, c.CoversUntil, c.Turns, c.UpdatedAt.UnixNano())
+	return err
+}
+
+func (s *SQLStore) DeleteContextSummary(ctx context.Context, tenantID, conversationID string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM context_summaries WHERE tenant_id=? AND conversation_id=?`, tenantID, conversationID)
+	return err
 }

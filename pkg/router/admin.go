@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -15,8 +16,20 @@ import (
 // CreateTenant validates and stores a new tenant, returning the freshly
 // generated API key (shown once) alongside the tenant.
 func (r *Router) CreateTenant(ctx context.Context, t types.Tenant) (types.Tenant, string, error) {
-	if strings.TrimSpace(t.ID) == "" {
-		return t, "", errors.New("tenant id is required")
+	t.ID = strings.TrimSpace(t.ID)
+	if t.ID == "" {
+		return t, "", fmt.Errorf("%w: tenant id is required", types.ErrBadRequest)
+	}
+	if !tenantIDRe.MatchString(t.ID) {
+		return t, "", fmt.Errorf("%w: tenant id %q is not allowed: use letters, digits, '.', '_' or '-' (no spaces), start with a letter or digit, at most 64 characters", types.ErrBadRequest, t.ID)
+	}
+	if t.DailyRequestLimit < 0 {
+		return t, "", fmt.Errorf("%w: daily limit cannot be negative", types.ErrBadRequest)
+	}
+	if old, err := r.store.TenantByID(ctx, t.ID); err != nil {
+		return t, "", err
+	} else if old != nil {
+		return t, "", fmt.Errorf("%w: tenant %q already exists (pick another id, or rotate its key)", types.ErrConflict, t.ID)
 	}
 	if t.TZ == "" {
 		t.TZ = "UTC"
@@ -34,6 +47,8 @@ func (r *Router) CreateTenant(ctx context.Context, t types.Tenant) (types.Tenant
 	}
 	return t, key, nil
 }
+
+var tenantIDRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
 // Authenticate resolves a tenant from an API key. Returns ErrUnauthorized when
 // the key does not match anything, ErrTenantDisabled when the tenant is off.
@@ -306,3 +321,90 @@ func (r *Router) UpdateTenantCap(ctx context.Context, id string, dailyLimit int,
 	}
 	return r.store.TenantByID(ctx, id)
 }
+
+// AddSharedCatalog adds models of one preset (for example "groq") to the SHARED pool, which every
+// tenant can use, with the given API key stored encrypted. Pass no models to add the preset's
+// text models. A model that is already in the shared pool is skipped (change its key instead).
+func (r *Router) AddSharedCatalog(ctx context.Context, presetName, apiKey string, models []string) (added, skipped []string, err error) {
+	def, ok := preset.Definitions[presetName]
+	if !ok {
+		return nil, nil, fmt.Errorf("%w: unknown provider %q (have: %s)", types.ErrBadRequest, presetName, strings.Join(preset.Names(), ", "))
+	}
+	apiKey = strings.TrimSpace(apiKey)
+	if apiKey == "" && def.Kind != "ollama" {
+		return nil, nil, fmt.Errorf("%w: paste the API key for %s", types.ErrBadRequest, presetName)
+	}
+	existing, err := r.store.ListProviders(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	have := map[string]bool{}
+	for _, p := range existing {
+		if p.TenantID == "" {
+			have[p.Name] = true
+		}
+	}
+	all := len(models) == 0
+	want := map[string]bool{}
+	for _, m := range models {
+		want[m] = true
+	}
+	for _, m := range preset.FreePool {
+		if m.Preset != presetName || (all && m.Category != preset.CategoryText) || (!all && !want[m.Model]) {
+			continue
+		}
+		delete(want, m.Model)
+		cfg := m.ToProviderConfig()
+		cfg.TenantID, cfg.APIKeyEnv, cfg.APIKey = "", "", apiKey
+		if have[cfg.Name] {
+			skipped = append(skipped, m.Model+": already in the shared pool (use Set key to change its key)")
+			continue
+		}
+		if err := r.SaveProvider(ctx, &cfg); err != nil {
+			skipped = append(skipped, m.Model+": "+err.Error())
+			continue
+		}
+		added = append(added, cfg.Name)
+	}
+	for m := range want {
+		skipped = append(skipped, m+": not in the catalog for "+presetName+" (use Add your own model)")
+	}
+	return added, skipped, nil
+}
+
+// UpdateProviderLimits changes limits, workers and priority of any provider (operator side).
+// A nil field is left as it is. The change applies to the next request.
+func (r *Router) UpdateProviderLimits(ctx context.Context, id int64, l TenantLimits) error {
+	ps, err := r.store.ListProviders(ctx)
+	if err != nil {
+		return err
+	}
+	for _, p := range ps {
+		if p.ID != id {
+			continue
+		}
+		for _, f := range []struct {
+			dst *int
+			v   *int
+		}{{&p.RPM, l.RPM}, {&p.RPD, l.RPD}, {&p.TPM, l.TPM}, {&p.Workers, l.Workers}, {&p.Priority, l.Priority}} {
+			if f.v == nil {
+				continue
+			}
+			if *f.v < 0 {
+				return fmt.Errorf("%w: limits cannot be negative", types.ErrBadRequest)
+			}
+			*f.dst = *f.v
+		}
+		if p.Workers == 0 {
+			p.Workers = 2
+		}
+		if p.Priority == 0 {
+			p.Priority = 100
+		}
+		return r.SaveProvider(ctx, &p)
+	}
+	return types.ErrNotFound
+}
+
+// AllowsCustomBaseURL reports whether tenants may add models with any base URL.
+func (r *Router) AllowsCustomBaseURL() bool { return r.tpolicy.AllowCustomBaseURL }

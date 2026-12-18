@@ -113,6 +113,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--sub)}
 .msg.assistant{align-self:flex-start;cursor:copy}
 .msg.error{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
 .msg.typing{color:var(--mute)}
+.msg.note{align-self:center;cursor:default;color:var(--mute);font-size:13px;max-width:90%}
 .msg .atts{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
 .msg.user .chip{background:rgba(255,255,255,.2);color:inherit}
 .msg .meta{margin-top:6px;font-size:12px;color:var(--faint)}
@@ -182,6 +183,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--sub)}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:20px;max-width:440px;width:92%;box-shadow:var(--shadow2)}
 dialog.wide{max-width:760px}
 dialog::backdrop{background:rgba(10,15,24,.55)}
+.toast.bad{background:var(--bad);cursor:pointer}
 .toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:13.5px;box-shadow:var(--shadow2);max-width:360px;white-space:pre-wrap;z-index:50}
 .detail h3{margin:14px 0 6px}
 .detail .box{background:var(--sub);border:1px solid var(--line);border-radius:7px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto}
@@ -250,11 +252,15 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
             <div class="opts">
               <label class="inline">Model <select id="model"><option value="auto">auto</option></select></label>
               <label class="inline">If no model reads a file <select id="attMode"><option value="">best available</option><option value="native">only models that read the file</option><option value="text">convert PDFs to text</option></select></label>
-              <label class="inline"><input type="checkbox" id="replay" checked> Remember earlier turns</label>
+              <label class="inline" title="How earlier messages of this chat are sent along">Memory <select id="memMode"><option value="recent">Last turns</option><option value="summary" selected>Smart: summary + last turns</option><option value="off">Off</option></select></label>
+              <label class="inline" title="Turns kept word for word">Turns <input type="number" id="memTurns" min="1" max="50" value="6" style="width:62px"></label>
+              <label class="inline" title="Most characters of earlier chat sent with a message (about 4 characters per token)">Limit <input type="number" id="memChars" min="2000" max="400000" step="1000" value="60000" style="width:88px"> chars</label>
+              <button class="btn ghost small" type="button" id="sumNow" title="Write a summary of this chat now and show it">Summarize</button>
+              <button class="btn ghost small" type="button" id="forkChat" title="Start a new chat that carries this one forward as a summary">Continue in new chat</button>
               <label class="inline"><input type="checkbox" id="saveChat" checked> Save this chat</label>
               <label class="inline"><input type="checkbox" id="jsonMode"> JSON answer</label>
               <details><summary class="muted" style="cursor:pointer">System prompt</summary><textarea id="sys" rows="2" style="margin-top:6px;min-width:280px" aria-label="System prompt"></textarea></details>
-              <span id="chatErr" class="err"></span>
+              <span id="chatErr" class="err"></span><span id="ctxInfo" class="muted"></span>
             </div>
           </div>
         </div>
@@ -316,13 +322,13 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
     <!-- MODELS -->
     <section id="tab-models" class="hidden">
       <div class="pagehead"><div><h2>My models</h2><p class="lead">Models, keys and limits you add here are yours alone and are tried before shared models. Mark what each model can read so attachments only go to models that understand them.</p></div></div>
-      <div id="actAs" class="row hidden" style="margin-bottom:12px"><div style="min-width:220px"><label for="actTenant">Managing models for tenant</label><select id="actTenant"></select></div></div>
+      <div id="actAs" class="row hidden" style="margin-bottom:12px"><div style="min-width:220px"><label for="actTenant">Managing models for tenant</label><select id="actTenant"></select></div><p class="muted" style="margin:0;align-self:flex-end">These models belong to that tenant only. For models everyone can use, open the Admin tab.</p></div>
       <div class="card tablewrap"><table id="myTable"></table><div id="myEmpty" class="empty hidden">You have no models of your own yet. Add some below.</div></div>
       <p id="sharedNote" class="muted" style="margin:10px 0 0"></p>
 
       <h2 style="margin-top:28px;font-size:17px">Add models</h2>
       <div class="tabs" id="addTabs" role="group" aria-label="Where to add models from" style="margin-top:10px">
-        <button data-p="list" aria-pressed="true">From the list</button><button data-p="ollama" aria-pressed="false">Ollama (local)</button><button data-p="json" aria-pressed="false">JSON file</button>
+        <button data-p="list" aria-pressed="true">From the list</button><button data-p="own" aria-pressed="false">My own model</button><button data-p="ollama" aria-pressed="false">Ollama (local)</button><button data-p="json" aria-pressed="false">JSON file</button>
       </div>
       <div class="card pad" id="pane-list">
         <div class="row" style="align-items:flex-end">
@@ -331,6 +337,19 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
         </div>
         <div id="catModels" style="margin:14px 0"></div>
         <div class="row"><button class="btn" id="catAdd">Add selected models</button><button class="btn ghost small" id="catAll">Select all</button><span id="catMsg" class="muted"></span></div>
+      </div>
+      <div class="card pad hidden" id="pane-own">
+        <p class="muted" style="margin-top:0">A model that is not in the list. Choose its provider, type the exact model id from the provider's console and paste your key.</p>
+        <div class="row" style="align-items:flex-end">
+          <div style="min-width:170px"><label for="oProv">Provider</label><select id="oProv"></select></div>
+          <div class="grow" style="min-width:210px"><label for="oModel">Model id</label><input id="oModel" type="text" placeholder="for example openai/gpt-oss-20b"></div>
+          <div class="grow hidden" id="oUrlBox" style="min-width:210px"><label for="oUrl">Base URL <span class="faint">(optional)</span></label><input id="oUrl" type="text" placeholder="https://api.example.com/v1"></div>
+        </div>
+        <div class="row" style="align-items:flex-end;margin-top:10px">
+          <div class="grow" style="min-width:240px"><label for="oKey">Your API key</label><input id="oKey" type="password" autocomplete="off"></div>
+          <label class="inline"><input type="checkbox" id="oImage"> Images</label><label class="inline"><input type="checkbox" id="oPdf"> PDFs</label><label class="inline"><input type="checkbox" id="oAudio"> Audio</label>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="oAdd">Add model</button><span id="oMsg" class="muted" style="white-space:pre-wrap"></span></div>
       </div>
       <div class="card pad hidden" id="pane-ollama">
         <p class="muted" id="ollamaInfo" style="margin-top:0">Checking Ollama…</p><div id="ollamaModels"></div>
@@ -371,9 +390,41 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
         <div class="row"><button class="btn" id="bootstrap">Add free-tier models</button><label class="inline"><input type="checkbox" id="storeKeys" checked> Save server environment keys in the database</label></div></div>
       <div class="kpis" id="admKpis"></div>
       <div class="card tablewrap"><table id="provTable"></table></div>
+      <p id="bootMsg" class="muted" style="white-space:pre-wrap;margin:10px 0 0"></p>
+
+      <h2 style="margin-top:28px;font-size:17px">Add models for everyone</h2>
+      <p class="muted" style="margin:6px 0 0">These join the shared pool that every tenant can use. Paste a key here; no server environment variable is needed.</p>
+      <div class="tabs" id="admAddTabs" role="group" aria-label="Where to add shared models from" style="margin-top:10px">
+        <button data-p="list" aria-pressed="true">From the list</button><button data-p="custom" aria-pressed="false">My own model</button>
+      </div>
+      <div class="card pad" id="admPane-list">
+        <div class="row" style="align-items:flex-end">
+          <div style="min-width:180px"><label for="admProv">Provider</label><select id="admProv"></select></div>
+          <div class="grow" style="min-width:240px"><label for="admKey" id="admKeyLbl">API key</label><input id="admKey" type="password" autocomplete="off" placeholder="Paste the key. It is stored encrypted and not shown again."></div>
+        </div>
+        <div id="admModels" style="margin:14px 0"></div>
+        <div class="row"><button class="btn" id="admAdd">Add selected models</button><button class="btn ghost small" id="admAll">Select all</button><span id="admMsg" class="muted" style="white-space:pre-wrap"></span></div>
+      </div>
+      <div class="card pad hidden" id="admPane-custom">
+        <p class="muted" style="margin-top:0">Any model your provider offers, even one that is not in the list. Pick a provider to fill in its address, or give the address of any OpenAI-compatible service.</p>
+        <div class="row" style="align-items:flex-end">
+          <div style="min-width:170px"><label for="cPreset">Provider</label><select id="cPreset"></select></div>
+          <div class="grow" style="min-width:230px"><label for="cUrl">Base URL <span class="faint">(only for “other”)</span></label><input id="cUrl" type="text" placeholder="https://api.example.com/v1"></div>
+          <div class="grow" style="min-width:200px"><label for="cModel">Model id</label><input id="cModel" type="text" placeholder="exact id from the provider's console"></div>
+        </div>
+        <div class="row" style="align-items:flex-end;margin-top:10px">
+          <div class="grow" style="min-width:240px"><label for="cKey">API key</label><input id="cKey" type="password" autocomplete="off"></div>
+          <div style="min-width:120px"><label for="cRpm">Requests/min <span class="faint">(0 = none)</span></label><input id="cRpm" type="number" min="0" value="0"></div>
+          <div style="min-width:120px"><label for="cRpd">Requests/day</label><input id="cRpd" type="number" min="0" value="0"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><span class="muted">Can read:</span>
+          <label class="inline"><input type="checkbox" id="cImage"> Images</label><label class="inline"><input type="checkbox" id="cPdf"> PDFs</label><label class="inline"><input type="checkbox" id="cAudio"> Audio</label></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="cAdd">Add model</button><span id="cMsg" class="muted" style="white-space:pre-wrap"></span></div>
+      </div>
+
       <h2 style="margin-top:28px;font-size:17px">Tenants</h2>
       <div class="card pad" style="margin-top:10px">
-        <div class="row" style="margin-bottom:12px"><input type="text" id="newTenant" placeholder="New tenant id, for example my-app" style="max-width:280px"><input type="text" id="newLimit" placeholder="Daily limit (0 = none)" style="max-width:190px"><button class="btn" id="addTenant">Create tenant</button></div>
+        <div class="row" style="margin-bottom:12px"><input type="text" id="newTenant" placeholder="New tenant id, for example my-app" style="max-width:280px"><input type="text" id="newLimit" placeholder="Daily limit (0 = none)" style="max-width:190px"><button class="btn" id="addTenant">Create tenant</button><span id="tenantMsg" class="err"></span></div>
         <div id="newKey" class="hidden"></div>
         <div class="tablewrap"><table id="tenantTable"></table></div>
       </div>
@@ -408,6 +459,7 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn" value="ok">Create</button></div>
 </form></dialog>
 
+<dialog id="sumDlg" class="wide"><form method="dialog"><h3 style="margin-top:0">Summary of this chat</h3><pre id="sumText" style="white-space:pre-wrap;max-height:50vh;overflow:auto;margin:0 0 12px"></pre><div class="row"><button class="btn" value="ok">Close</button></div></form></dialog>
 <dialog id="hDlg" class="wide"><div class="detail" id="hDetail"></div></dialog>
 <div id="toast" class="toast hidden" role="status"></div>
 
@@ -441,17 +493,36 @@ function h(tag, attrs, ...kids) {
   return e;
 }
 function fill(el, ...kids) { el.replaceChildren(...kids.flat().filter((c) => c != null && c !== false)); }
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), 3000); }
+function toast(msg, bad) {
+  const t = $("toast"); t.textContent = msg; t.classList.toggle("bad", !!bad); t.classList.remove("hidden");
+  t.onclick = () => t.classList.add("hidden"); // click to dismiss
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), bad ? 12000 : 3500); // errors stay long enough to read
+}
+const fail = (e) => toast(explain(e), true);
 const BASE = window.location.pathname.replace(/\/+$/, "");
 const authHeaders = () => ({ Authorization: "Bearer " + KEY, ...(ROLE === "admin" && ACT_AS ? { "X-Tenant-ID": ACT_AS } : {}) });
 
 async function api(path, opts = {}) {
-  const res = await fetch(BASE + path, { ...opts, headers: { ...authHeaders(), ...(opts.body && !(opts.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) } });
+  const ctl = new AbortController(), ms = opts.timeout || 60000; delete opts.timeout;
+  const timer = setTimeout(() => ctl.abort(), ms);
+  let res;
+  try {
+    res = await fetch(BASE + path, { ...opts, signal: ctl.signal, headers: { ...authHeaders(), ...(opts.body && !(opts.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) } });
+  } catch (e) {
+    clearTimeout(timer);
+    const err = new Error(e.name === "AbortError" ? "No answer from the server after " + Math.round(ms / 1000) + " s. It may be busy or unreachable." : "Cannot reach the server. Check your connection and that airouter is running.");
+    err.network = true; throw err;
+  }
+  clearTimeout(timer);
   let data = null; const text = await res.text();
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text }; }
   if (!res.ok) {
-    const e = data && data.error; const msg = typeof e === "string" ? e : (e && e.message) || res.statusText;
-    const err = new Error(msg); err.status = res.status; err.data = data; err.retry = res.headers.get("Retry-After"); throw err;
+    const e = data && data.error; let msg = typeof e === "string" ? e : (e && e.message) || "";
+    if (!msg && data && data.raw) msg = data.raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200); // an HTML error page from a proxy
+    if (!msg) msg = res.statusText || "request failed";
+    const err = new Error(msg); err.status = res.status; err.data = data; err.retry = res.headers.get("Retry-After");
+    if (res.status === 401 && KEY && path !== "/v1/whoami") err.message = "Your key was rejected (401). Sign out and connect again. " + msg;
+    throw err;
   }
   return data;
 }
@@ -533,7 +604,7 @@ async function loadKBs(pick) {
     const d = await api("/v1/knowledge"); KBS = d.knowledge || [];
     if (pick) KB = pick; else if (!KBS.some((k) => k.id === KB)) KB = KBS.length ? KBS[0].id : "";
     renderKBList(); await renderKB();
-  } catch (e) { toast(explain(e)); }
+  } catch (e) { fail(e); }
 }
 function renderKBList() {
   fill($("kbList"), KBS.length ? KBS.map((k) => h("button", { class: "conv" + (k.id === KB ? " on" : ""), title: k.name, onclick: () => { KB = k.id; renderKBList(); renderKB(); } }, h("span", {}, k.name), h("small", {}, k.documents))) : h("div", { class: "empty", style: "padding:14px 6px;font-size:13px" }, "None yet"));
@@ -563,20 +634,20 @@ async function loadDocs() {
       h("td", {}, h("div", { class: "chips" }, ...Object.entries(x.meta || {}).map(([k, v]) => h("span", { class: "chip lbl", title: k + " = " + v }, k + "=" + v)))), h("td", {}, h("span", { class: "chip" }, x.kind)), h("td", {}, x.chunks), h("td", { class: "muted", style: "white-space:nowrap" }, ago(x.created_at)),
       h("td", { style: "text-align:right" }, h("button", { class: "btn ghost small danger", onclick: () => delDoc(x) }, "Remove")))));
     $("kbDocsEmpty").classList.toggle("hidden", docs.length > 0);
-  } catch (e) { toast(explain(e)); }
+  } catch (e) { fail(e); }
 }
 async function delDoc(x) {
   if (!confirm("Remove " + x.name + " from this knowledge base?")) return;
-  try { await api(kbPath("/documents/" + encodeURIComponent(x.id)), { method: "DELETE" }); toast("Removed"); await loadKBs(KB); } catch (e) { toast(explain(e)); }
+  try { await api(kbPath("/documents/" + encodeURIComponent(x.id)), { method: "DELETE" }); toast("Removed"); await loadKBs(KB); } catch (e) { fail(e); }
 }
 async function deleteKB() {
   const k = KBS.find((x) => x.id === KB); if (!k || !confirm("Delete \"" + k.name + "\" with all its documents? This cannot be undone.")) return;
-  try { await api(kbPath(), { method: "DELETE" }); KB = ""; toast("Deleted"); await loadKBs(); } catch (e) { toast(explain(e)); }
+  try { await api(kbPath(), { method: "DELETE" }); KB = ""; toast("Deleted"); await loadKBs(); } catch (e) { fail(e); }
 }
 async function reindexKB() {
   const p = prompt("This sends every passage to an embedding provider again and switches this knowledge base to its model.\n\nProvider name (leave empty to use any embedding provider):", ""); if (p === null) return;
   toast("Re-reading passages…");
-  try { const k = await post(kbPath("/reindex"), { embed_provider: p.trim() }); toast("Now using " + k.embed_model); await loadKBs(KB); } catch (e) { toast(explain(e)); }
+  try { const k = await post(kbPath("/reindex"), { embed_provider: p.trim() }); toast("Now using " + k.embed_model); await loadKBs(KB); } catch (e) { fail(e); }
 }
 function showResults(log, r) {
   fill(log, r.results.map((x) => x.error ? h("li", { class: "bad" }, x.file + ": " + x.error) : x.skipped ? h("li", { class: "muted" }, x.file + ": already added") : h("li", { class: "good" }, x.file + ": " + (x.replaced ? "updated" : "added") + ", " + plural(x.chunks, "passage") + (x.note ? " (" + x.note + ")" : ""))));
@@ -759,7 +830,7 @@ function addMsg(role, text, cls, atts, meta) {
   return d;
 }
 function emptyLog() { $("log").replaceChildren(h("div", { class: "empty" }, "Ask anything. Attach an image, PDF, audio or a text file and airouter picks a model that can read it.")); }
-function newConversation() { CONV = newId(); PENDING = []; refreshPending(); emptyLog(); $("route").replaceChildren(h("h3", {}, "Last route"), h("p", { class: "muted", style: "margin:6px 0 0" }, "Nothing sent yet.")); markConv(); }
+function newConversation() { CONV = newId(); PENDING = []; refreshPending(); emptyLog(); $("ctxInfo").textContent = ""; $("route").replaceChildren(h("h3", {}, "Last route"), h("p", { class: "muted", style: "margin:6px 0 0" }, "Nothing sent yet.")); markConv(); }
 $("newChat").onclick = () => { newConversation(); $("prompt").focus(); };
 
 function setRoute(data, ms) {
@@ -792,19 +863,46 @@ async function send() {
   const t0 = performance.now(), wait = addMsg("assistant", "Thinking…", "typing");
   try {
     const body = { model: $("model").value, messages: msgs, conversation_id: CONV, attach_mode: $("attMode").value };
-    if ($("replay").checked) body.history_turns = 6;
+    if ($("memMode").value !== "off") {
+      body.history_turns = Math.min(50, Math.max(1, parseInt($("memTurns").value, 10) || 6));
+      body.context_mode = $("memMode").value; body.context_chars = Math.min(400000, Math.max(2000, parseInt($("memChars").value, 10) || 60000));
+    }
     if (!$("saveChat").checked) body.no_history = true;
     if ($("jsonMode").checked) body.response_format = { type: "json_object" };
-    const data = await api("/v1/chat/completions", { method: "POST", body: JSON.stringify(body) });
+    const data = await api("/v1/chat/completions", { method: "POST", body: JSON.stringify(body), timeout: 180000 });
     const out = data.choices[0].message.content; wait.classList.remove("typing"); wait.replaceChildren(out);
     wait.append(h("div", { class: "meta" }, data.model + " · " + Math.round(performance.now() - t0) + " ms"));
-    wait.dataset.raw = out; setRoute(data, Math.round(performance.now() - t0)); loadConvs();
+    wait.dataset.raw = out; setRoute(data, Math.round(performance.now() - t0)); showContext(data.airouter && data.airouter.context); loadConvs();
   } catch (e) { wait.className = "msg error"; wait.textContent = explain(e); }
   BUSY = false; $("send").disabled = false; $("log").scrollTop = $("log").scrollHeight; $("prompt").focus();
 }
 $("send").onclick = send;
 $("prompt").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 
+const kchars = (n) => n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
+function showContext(c) {
+  const el = $("ctxInfo");
+  if (!c) { el.textContent = ""; return; }
+  el.textContent = "Context: " + plural(c.turns_sent, "turn") + (c.turns_summarized ? " + summary of " + c.turns_summarized : "") + " · " + kchars(c.chars_used) + " of " + kchars(c.limit) + " chars" + (c.new_summary ? " · summary updated" : "");
+  if (c.warning) toast(c.warning, true);
+}
+$("sumNow").onclick = async () => {
+  const b = $("sumNow"); b.disabled = true;
+  try { const d = await post("/v1/conversations/" + encodeURIComponent(CONV) + "/summarize", { keep: 0 }); $("sumText").textContent = d.summary + "\n\n(" + plural(d.turns, "turn") + " summarized)"; $("sumDlg").showModal(); }
+  catch (e) { toast(e.status === 404 ? "Nothing to summarize yet. Send a message first." : explain(e), true); }
+  b.disabled = false;
+};
+$("forkChat").onclick = async () => {
+  const b = $("forkChat"); b.disabled = true;
+  try {
+    const d = await post("/v1/conversations/" + encodeURIComponent(CONV) + "/fork", {});
+    newConversation(); CONV = d.conversation_id; $("log").replaceChildren();
+    addMsg("assistant", "New chat. It continues from this summary of your earlier chat:\n\n" + d.summary.summary, "note");
+    if ($("memMode").value === "off") $("memMode").value = "summary";
+    $("ctxInfo").textContent = "Starts from a summary of " + plural(d.summary.turns, "turn"); markConv(); $("prompt").focus();
+  } catch (e) { toast(e.status === 404 ? "Nothing to carry forward yet. Send a message first." : explain(e), true); }
+  b.disabled = false;
+};
 let CONVS = [];
 function markConv() { document.querySelectorAll(".conv").forEach((b) => b.classList.toggle("on", b.dataset.id === CONV)); }
 async function loadConvs() {
@@ -819,7 +917,7 @@ async function openConv(id) {
   try {
     let d; try { d = await api("/v1/conversations/" + encodeURIComponent(id)); } catch (x) { d = await api("/v1/history?full=1&limit=200&conversation_id=" + encodeURIComponent(id)); d.entries = (d.entries || []).slice().reverse(); } /* the second form is for servers without the single-conversation route */
     CONV = id; PENDING = []; refreshPending();
-    $("log").replaceChildren();
+    $("log").replaceChildren(); $("ctxInfo").textContent = d.summary ? "Has a saved summary of " + plural(d.summary.turns, "turn") : "";
     const turns = d.entries || [];
     for (const t of turns) {
       if (t.system && t === turns[0]) $("sys").value = t.system;
@@ -827,7 +925,7 @@ async function openConv(id) {
       addMsg(t.status === "ok" ? "assistant" : "assistant", t.status === "ok" ? t.response : (t.error || "Failed"), t.status === "ok" ? "" : "error", null, t.status === "ok" ? t.model + " · " + t.latency_ms + " ms" : null);
     }
     markConv();
-  } catch (e) { toast(explain(e)); }
+  } catch (e) { fail(e); }
 }
 
 /* ---------- history ---------- */
@@ -852,17 +950,17 @@ async function loadHistory(reset) {
       h("td", {}, h("span", { class: "chip " + (e.status === "ok" ? "ok" : "bad") }, e.status === "ok" ? "Answered" : "Failed")))));
     H_NEXT = d.next_cursor || ""; HIST_SAVING = d.saving; $("hOff").classList.toggle("hidden", d.saving !== false); $("hMore").classList.toggle("hidden", !H_NEXT);
     $("hEmpty").classList.toggle("hidden", $("hBody").children.length > 0);
-  } catch (e) { toast(explain(e)); }
+  } catch (e) { fail(e); }
 }
 let hT; $("hQ").addEventListener("input", () => { clearTimeout(hT); hT = setTimeout(() => loadHistory(true), 250); });
 ["hStatus", "hModel"].forEach((id) => $(id).addEventListener("change", () => loadHistory(true)));
 $("hMore").onclick = () => loadHistory(false);
-$("saveMine").onchange = async (e) => { try { await api("/v1/me", { method: "PATCH", body: JSON.stringify({ history: e.target.checked }) }); toast(e.target.checked ? "New requests will be saved" : "New requests will not be saved"); } catch (x) { e.target.checked = !e.target.checked; toast(explain(x)); } };
+$("saveMine").onchange = async (e) => { try { await api("/v1/me", { method: "PATCH", body: JSON.stringify({ history: e.target.checked }) }); toast(e.target.checked ? "New requests will be saved" : "New requests will not be saved"); } catch (x) { e.target.checked = !e.target.checked; fail(x); } };
 $("hPurge").onclick = async () => {
   const d = prompt("Delete saved requests of every tenant that are older than how many days?", "90"); if (d === null) return;
   const n = Number(d); if (!(n >= 0)) { toast("Enter a number of days."); return; }
   if (!confirm("Delete every saved request older than " + n + " days, for all tenants? This cannot be undone.")) return;
-  try { const r = await post("/v1/history/purge", { older_than_days: n }); toast(r.deleted + " deleted"); loadHistory(true); } catch (x) { toast(explain(x)); }
+  try { const r = await post("/v1/history/purge", { older_than_days: n }); toast(r.deleted + " deleted"); loadHistory(true); } catch (x) { fail(x); }
 };
 
 async function showEntry(row) {
@@ -881,7 +979,7 @@ async function showEntry(row) {
     h("div", { class: "row", style: "margin-top:16px" },
       h("button", { class: "btn ghost small", onclick: async () => { try { await navigator.clipboard.writeText(e.response || ""); toast("Answer copied"); } catch (x) {} } }, "Copy answer"),
       e.conversation_id ? h("button", { class: "btn ghost small", onclick: () => { $("hDlg").close(); show("chat"); openConv(e.conversation_id); } }, "Open conversation") : null,
-      h("button", { class: "btn ghost small danger", onclick: async () => { if (!confirm("Delete this saved request?")) return; try { await api("/v1/history/" + encodeURIComponent(e.id), { method: "DELETE" }); $("hDlg").close(); loadHistory(true); } catch (x) { toast(explain(x)); } } }, "Delete")));
+      h("button", { class: "btn ghost small danger", onclick: async () => { if (!confirm("Delete this saved request?")) return; try { await api("/v1/history/" + encodeURIComponent(e.id), { method: "DELETE" }); $("hDlg").close(); loadHistory(true); } catch (x) { fail(x); } } }, "Delete")));
   $("hDlg").showModal();
 }
 
@@ -947,7 +1045,7 @@ $("inDetect").onclick = async () => {
 $("inForm").addEventListener("submit", async (e) => {
   if (e.submitter && e.submitter.value !== "ok" && e.submitter.value !== "auto") return;
   const caps = [["inImage", "vision"], ["inPdf", "pdf"], ["inAudio", "audio"]].filter(([id]) => $(id).checked).map(([, k]) => k);
-  try { await post(inPath("caps"), e.submitter && e.submitter.value === "auto" ? { auto: true } : { caps }); toast("Saved"); inTarget.admin ? loadAdmin() : loadMine(); loadModels(); } catch (err) { toast(explain(err)); }
+  try { await post(inPath("caps"), e.submitter && e.submitter.value === "auto" ? { auto: true } : { caps }); toast("Saved"); inTarget.admin ? loadAdmin() : loadMine(); loadModels(); } catch (err) { fail(err); }
 });
 
 /* ---------- admin ---------- */
@@ -969,17 +1067,30 @@ async function loadAdmin() {
           p.category === "text" || !p.category ? h("button", { class: "btn ghost small", onclick: () => editInputs(p, true) }, "Reads…") : null,
           h("button", { class: "btn ghost small", onclick: () => act(p.id, "reset") }, "Retry now"),
           h("button", { class: "btn ghost small", onclick: () => act(p.id, p.state === "disabled" ? "enable" : "disable") }, p.state === "disabled" ? "Enable" : "Disable"),
-          h("button", { class: "btn ghost small", onclick: () => setKey(p) }, "Set key")))))));
+          h("button", { class: "btn ghost small", onclick: () => setKey(p) }, "Set key"),
+          h("button", { class: "btn ghost small", onclick: () => editLimitsAdmin(p) }, "Limits"),
+          h("button", { class: "btn ghost small danger", onclick: () => removeShared(p) }, "Remove")))))));
+    $("provTable").parentElement.classList.toggle("hidden", false);
+    if (!ps.length) $("provTable").replaceChildren(h("tbody", {}, h("tr", {}, h("td", { class: "empty" }, "No shared models yet. Add some below."))));
     const ts = (await api("/v1/tenants")) || [];
     $("tenantTable").replaceChildren(h("thead", {}, h("tr", {}, ...["Tenant", "Daily cap", "Created", ""].map((x) => h("th", {}, x)))),
       h("tbody", {}, ...ts.map((t) => h("tr", {}, h("td", {}, t.id), h("td", {}, t.daily_request_limit || "None"), h("td", { class: "muted" }, (t.created_at || "").slice(0, 10)),
         h("td", {}, h("button", { class: "btn ghost small", onclick: () => rotate(t.id) }, "Rotate key"))))));
-  } catch (e) { toast(explain(e)); }
+  } catch (e) { fail(e); }
+  loadAdminCatalog();
 }
-async function act(id, a) { try { await post("/v1/providers/" + id + "/" + a); toast("Done"); loadAdmin(); } catch (e) { toast(explain(e)); } }
+async function removeShared(p) {
+  if (!confirm("Remove " + p.name + " from the shared pool? Its key is deleted from the server.")) return;
+  try { await api("/v1/providers/" + p.id, { method: "DELETE" }); toast("Removed"); loadAdmin(); loadModels(); } catch (e) { fail(e); }
+}
+function editLimitsAdmin(p) {
+  limTarget = Object.assign({}, p, { admin: true }); $("limTitle").textContent = p.name + " (shared)";
+  $("lRpm").value = p.rpm; $("lRpd").value = p.rpd; $("lTpm").value = p.tpm; $("lWorkers").value = p.workers || 2; $("lPrio").value = p.priority; $("limDlg").showModal();
+}
+async function act(id, a) { try { await post("/v1/providers/" + id + "/" + a); toast("Done"); loadAdmin(); } catch (e) { fail(e); } }
 async function setKey(p) {
   const k = prompt("New API key for " + p.name + ". It is stored encrypted and not shown again."); if (!k) return;
-  try { await post("/v1/providers/" + p.id + "/key", { api_key: k.trim() }); toast("Key saved"); loadAdmin(); } catch (e) { toast(explain(e)); }
+  try { await post("/v1/providers/" + p.id + "/key", { api_key: k.trim() }); toast("Key saved"); loadAdmin(); } catch (e) { fail(e); }
 }
 function showKey(title, key) {
   const box = $("newKey"); box.classList.remove("hidden");
@@ -987,21 +1098,96 @@ function showKey(title, key) {
 }
 async function rotate(id) {
   if (!confirm("Rotate the key for " + id + "? The old key stops working immediately.")) return;
-  try { const r = await post("/v1/tenants/" + encodeURIComponent(id) + "/rotate-key"); showKey("New key for " + id + ".", r.api_key); } catch (e) { toast(explain(e)); }
+  try { const r = await post("/v1/tenants/" + encodeURIComponent(id) + "/rotate-key"); showKey("New key for " + id + ".", r.api_key); } catch (e) { fail(e); }
 }
 $("addTenant").onclick = async () => {
-  const id = $("newTenant").value.trim(); if (!id) return;
-  try { const r = await post("/v1/tenants", { id, daily_request_limit: parseInt($("newLimit").value || "0", 10) || 0 }); showKey("Tenant " + id + " created.", r.api_key); $("newTenant").value = ""; loadAdmin(); } catch (e) { toast(explain(e)); }
+  const id = $("newTenant").value.trim(), lim = $("newLimit").value.trim(), msg = $("tenantMsg");
+  msg.textContent = "";
+  if (!id) { msg.textContent = "Type a tenant id first, for example my-app."; return; }
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id)) { msg.textContent = "Use letters, digits, dot, dash or underscore only (no spaces), starting with a letter or digit."; return; }
+  if (lim && !/^\d+$/.test(lim)) { msg.textContent = "The daily limit must be a whole number, or empty for no limit."; return; }
+  const b = $("addTenant"); b.disabled = true;
+  try {
+    const r = await post("/v1/tenants", { id, daily_request_limit: parseInt(lim || "0", 10) || 0 });
+    showKey("Tenant " + id + " created.", r.api_key); $("newTenant").value = ""; $("newLimit").value = "";
+    $("actTenant").replaceChildren(); // so the My models list picks up the new tenant
+    loadAdmin();
+  } catch (e) { msg.textContent = explain(e); }
+  b.disabled = false;
 };
 $("bootstrap").onclick = async () => {
-  try { const r = await post("/v1/bootstrap" + ($("storeKeys").checked ? "?store_keys=1" : "")); toast("Added " + (r.added || []).length + ", skipped " + (r.skipped || []).length); loadAdmin(); } catch (e) { toast(explain(e)); }
+  const b = $("bootstrap"); b.disabled = true;
+  try {
+    const r = await post("/v1/bootstrap" + ($("storeKeys").checked ? "?store_keys=1" : "")); const sk = r.skipped || [];
+    toast("Added " + (r.added || []).length + ", skipped " + sk.length);
+    $("bootMsg").textContent = sk.length ? "Skipped because no key was found on the server (set the environment variable and run this again, or paste a key in “Add models for everyone” below):\n" + sk.slice(0, 12).map((x) => "• " + x).join("\n") + (sk.length > 12 ? "\n• … and " + (sk.length - 12) + " more" : "") : "";
+    loadAdmin(); loadModels();
+  } catch (e) { fail(e); }
+  b.disabled = false;
 };
+
+/* ---------- admin: add shared models ---------- */
+async function loadAdminCatalog() {
+  if (!CATALOG) { try { CATALOG = await api("/v1/me/catalog"); CATALOG.providers = CATALOG.providers || []; CATALOG.models = CATALOG.models || []; } catch (e) { $("admMsg").textContent = explain(e); return; } }
+  const opts = () => CATALOG.providers.map((p) => h("option", { value: p.preset }, p.preset));
+  const keep = $("admProv").value, keepC = $("cPreset").value;
+  $("admProv").replaceChildren(...opts()); if (keep) $("admProv").value = keep;
+  $("cPreset").replaceChildren(h("option", { value: "" }, "other (use Base URL)"), ...opts()); if (keepC) $("cPreset").value = keepC;
+  renderAdmModels();
+}
+function renderAdmModels() {
+  const pv = CATALOG.providers.find((p) => p.preset === $("admProv").value); if (!pv) return;
+  $("admKeyLbl").textContent = "API key for " + pv.preset + (pv.key_env ? " (" + pv.key_env + ")" : "");
+  $("admModels").replaceChildren(...CATALOG.models.filter((m) => m.preset === pv.preset).map((m) =>
+    h("label", { class: "inline", style: "margin:0 0 8px;align-items:flex-start" }, h("input", { type: "checkbox", value: m.model, class: "admChk" }),
+      h("span", {}, m.model, " ", m.category === "text" ? inputChips(m.caps, m.caps_source) : h("span", { class: "chip" }, m.category),
+        h("span", { class: "mono faint", style: "display:block" }, (m.rpm ? m.rpm + "/min" : "no per-minute cap") + (m.rpd ? " · " + m.rpd + "/day" : ""))))));
+}
+$("admProv").addEventListener("change", renderAdmModels);
+$("admAll").onclick = () => document.querySelectorAll(".admChk").forEach((c) => { c.checked = true; });
+$("admAdd").onclick = async () => {
+  const models = [...document.querySelectorAll(".admChk:checked")].map((c) => c.value), msg = $("admMsg");
+  if (!models.length) { msg.textContent = "Tick at least one model."; return; }
+  if (!$("admKey").value.trim()) { msg.textContent = "Paste the API key first."; return; }
+  const b = $("admAdd"); b.disabled = true; msg.textContent = "Adding…";
+  try {
+    const r = await post("/v1/providers/catalog", { preset: $("admProv").value, api_key: $("admKey").value.trim(), models });
+    $("admKey").value = ""; msg.textContent = "Added " + (r.added || []).length + ((r.skipped || []).length ? "\nNot added:\n" + r.skipped.map((x) => "• " + x).join("\n") : "");
+    loadAdmin(); loadModels();
+  } catch (e) { msg.textContent = explain(e); }
+  b.disabled = false;
+};
+$("cAdd").onclick = async () => {
+  const msg = $("cMsg"), preset = $("cPreset").value, url = $("cUrl").value.trim(), model = $("cModel").value.trim(), key = $("cKey").value.trim();
+  if (!preset && !url) { msg.textContent = "Pick a provider, or type the Base URL."; return; }
+  if (!model) { msg.textContent = "Type the model id."; return; }
+  if (!key) { msg.textContent = "Paste the API key."; return; }
+  const n = (id) => Math.max(0, parseInt($(id).value || "0", 10) || 0);
+  const caps = [["cImage", "vision"], ["cPdf", "pdf"], ["cAudio", "audio"]].filter(([id]) => $(id).checked).map(([, k]) => k);
+  const body = { model, api_key: key, rpm: n("cRpm"), rpd: n("cRpd"), caps }; if (preset) body.preset = preset; else { body.kind = "openai"; body.base_url = url; }
+  const b = $("cAdd"); b.disabled = true; msg.textContent = "Adding…";
+  try { const r = await post("/v1/providers", body); $("cKey").value = ""; msg.textContent = "Added " + r.name + "."; loadAdmin(); loadModels(); }
+  catch (e) { msg.textContent = explain(e); }
+  b.disabled = false;
+};
+document.querySelectorAll("#admAddTabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#admAddTabs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  ["list", "custom"].forEach((q) => $("admPane-" + q).classList.toggle("hidden", q !== b.dataset.p));
+}));
 
 /* ---------- my models ---------- */
 let CATALOG = null, MINE = [];
 async function loadMine() {
-  if (ROLE === "admin" && !$("actTenant").options.length) {
-    try { const ts = await api("/v1/tenants"); $("actTenant").replaceChildren(...ts.map((t) => h("option", { value: t.id }, t.id))); ACT_AS = $("actTenant").value; $("actAs").classList.remove("hidden"); } catch (e) {}
+  if (ROLE === "admin") {
+    try {
+      const ts = (await api("/v1/tenants")) || [], sel = $("actTenant"), have = [...sel.options].map((o) => o.value).join("|");
+      if (have !== ts.map((t) => t.id).join("|")) {
+        const keep = sel.value || ACT_AS || "default";
+        sel.replaceChildren(...ts.map((t) => h("option", { value: t.id }, t.id)));
+        sel.value = ts.some((t) => t.id === keep) ? keep : (ts.some((t) => t.id === "default") ? "default" : (ts[0] && ts[0].id) || "");
+      }
+      ACT_AS = $("actTenant").value; $("actAs").classList.remove("hidden");
+    } catch (e) {}
   }
   try {
     const d = await api("/v1/me/providers"); d.own = d.own || []; d.shared = d.shared || []; MINE = d.own;
@@ -1023,30 +1209,32 @@ async function loadMine() {
     const n = d.shared.length;
     $("sharedNote").textContent = n ? n + " shared model" + (n > 1 ? "s" : "") + " from the server owner also serve your requests after yours: " + d.shared.slice(0, 6).map((x) => x.name).join(", ") + (n > 6 ? ", …" : "") + "." : "No shared models are set up on this server.";
     CATALOG = await api("/v1/me/catalog"); CATALOG.providers = CATALOG.providers || []; CATALOG.models = CATALOG.models || []; renderCatalog();
-  } catch (e) { toast(explain(e)); }
+    $("oUrlBox").classList.toggle("hidden", !CATALOG.custom_urls);
+  } catch (e) { fail(e); }
 }
 $("actTenant").addEventListener("change", () => { ACT_AS = $("actTenant").value; loadMine(); loadModels(); loadConvs(); });
-async function mineAct(id, a) { try { await post("/v1/me/providers/" + id + "/" + a); loadMine(); } catch (e) { toast(explain(e)); } }
+async function mineAct(id, a) { try { await post("/v1/me/providers/" + id + "/" + a); loadMine(); } catch (e) { fail(e); } }
 async function newKey(p) {
   const k = prompt("New API key for " + p.name + ". It is stored encrypted and not shown again."); if (!k) return;
-  try { await post("/v1/me/providers/" + p.id + "/key", { api_key: k.trim() }); toast("Key saved"); loadMine(); } catch (e) { toast(explain(e)); }
+  try { await post("/v1/me/providers/" + p.id + "/key", { api_key: k.trim() }); toast("Key saved"); loadMine(); } catch (e) { fail(e); }
 }
 async function removeMine(p) {
   if (!confirm("Remove " + p.name + "? Its key is deleted from the server.")) return;
-  try { await api("/v1/me/providers/" + p.id, { method: "DELETE" }); loadMine(); loadModels(); } catch (e) { toast(explain(e)); }
+  try { await api("/v1/me/providers/" + p.id, { method: "DELETE" }); loadMine(); loadModels(); } catch (e) { fail(e); }
 }
 let limTarget = null;
 function editLimits(p) { limTarget = p; $("limTitle").textContent = p.name; $("lRpm").value = p.rpm; $("lRpd").value = p.rpd; $("lTpm").value = p.tpm; $("lWorkers").value = p.workers || 2; $("lPrio").value = p.priority; $("limDlg").showModal(); }
 $("limForm").addEventListener("submit", async (e) => {
   if (e.submitter && e.submitter.value !== "ok") return;
   const n = (id) => Math.max(0, parseInt($(id).value || "0", 10) || 0);
-  try { await post("/v1/me/providers/" + limTarget.id + "/limits", { rpm: n("lRpm"), rpd: n("lRpd"), tpm: n("lTpm"), workers: n("lWorkers"), priority: n("lPrio") }); toast("Limits saved"); loadMine(); } catch (err) { toast(explain(err)); }
+  try { await post((limTarget.admin ? "/v1/providers/" : "/v1/me/providers/") + limTarget.id + "/limits", { rpm: n("lRpm"), rpd: n("lRpd"), tpm: n("lTpm"), workers: n("lWorkers"), priority: n("lPrio") }); toast("Limits saved"); limTarget.admin ? loadAdmin() : loadMine(); } catch (err) { fail(err); }
 });
 
 function renderCatalog() {
   const sel = $("catProv"), keep = sel.value;
   sel.replaceChildren(...CATALOG.providers.map((p) => h("option", { value: p.preset }, p.preset)));
   if (keep) sel.value = keep; renderCatModels();
+  const ko = $("oProv").value; $("oProv").replaceChildren(...CATALOG.providers.map((p) => h("option", { value: p.preset }, p.preset))); if (ko) $("oProv").value = ko;
 }
 function renderCatModels() {
   const pv = CATALOG.providers.find((p) => p.preset === $("catProv").value); if (!pv) return;
@@ -1067,6 +1255,21 @@ $("catAdd").onclick = async () => {
     const r = await post("/v1/me/catalog/add", { preset: $("catProv").value, api_key: $("catKey").value.trim(), models });
     $("catKey").value = ""; $("catMsg").textContent = "Added " + (r.added || []).length + (r.skipped && r.skipped.length ? ". Skipped: " + r.skipped.join("; ") : ""); loadMine(); loadModels();
   } catch (e) { $("catMsg").textContent = explain(e); }
+};
+$("oAdd").onclick = async () => {
+  const msg = $("oMsg"), model = $("oModel").value.trim(), key = $("oKey").value.trim(), url = $("oUrl").value.trim(), preset = $("oProv").value;
+  const pv = CATALOG && CATALOG.providers.find((p) => p.preset === preset);
+  if (!model) { msg.textContent = "Type the model id."; return; }
+  if (!key && !(pv && pv.needs_key === false)) { msg.textContent = "Paste your API key."; return; }
+  const caps = [["oImage", "vision"], ["oPdf", "pdf"], ["oAudio", "audio"]].filter(([id]) => $(id).checked).map(([, k]) => k);
+  const one = { preset, model, api_key: key, caps }; if (url && CATALOG.custom_urls) one.base_url = url;
+  const b = $("oAdd"); b.disabled = true; msg.textContent = "Adding…";
+  try {
+    const r = await post("/v1/me/import", { providers: [one] }), bad = Object.entries(r.failed || {});
+    if ((r.added || []).length) { msg.textContent = "Added " + r.added[0] + "."; $("oKey").value = ""; $("oModel").value = ""; loadMine(); loadModels(); }
+    else msg.textContent = bad.length ? bad.map(([k, v]) => v).join("\n") : "Nothing was added.";
+  } catch (e) { msg.textContent = explain(e); }
+  b.disabled = false;
 };
 async function loadOllama() {
   try {
@@ -1094,11 +1297,11 @@ $("jsonExport").onclick = async () => {
   try {
     const res = await fetch(BASE + "/v1/me/export", { headers: authHeaders() });
     const url = URL.createObjectURL(await res.blob()); const a = h("a", { href: url, download: "airouter-models.json" }); document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-  } catch (e) { toast(explain(e)); }
+  } catch (e) { fail(e); }
 };
 document.querySelectorAll("#addTabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("#addTabs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  ["list", "ollama", "json"].forEach((p) => $("pane-" + p).classList.toggle("hidden", p !== b.dataset.p));
+  ["list", "own", "ollama", "json"].forEach((p) => $("pane-" + p).classList.toggle("hidden", p !== b.dataset.p));
   if (b.dataset.p === "ollama") loadOllama();
 }));
 
