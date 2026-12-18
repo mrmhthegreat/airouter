@@ -20,6 +20,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - My models: add a model that is not in the list; JSON import also accepts a bare list or one provider.
 
 ### Fixed
+- Go 1.26.12 is now the minimum (`go.mod`), which fixes the standard-library advisories GO-2026-7037, 7039, 7049, 7051 and 7052
+  that `govulncheck` reported against 1.26.11 (`net/http`, `mime/multipart`).
 - Creating a tenant validates the id (letters, digits, `.`, `_`, `-`), answers `409` for a duplicate instead of a raw SQL
   error, and accepts the daily limit as text.
 - The web UI no longer acts as the first tenant alphabetically after visiting My models; the tenant list refreshes after
