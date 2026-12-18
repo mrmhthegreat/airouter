@@ -9,7 +9,7 @@ import (
 	"database/sql"
 	"fmt"
 
-	"github.com/mrmhthegreat/airouter/pkg/store"
+	"github.com/mrmhthegreat/airouter/v2/pkg/store"
 )
 
 // DB opens (creating if needed) the SQLite file at path.

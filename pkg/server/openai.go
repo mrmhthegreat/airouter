@@ -14,7 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // ---- OpenAI-compatible API -------------------------------------------------

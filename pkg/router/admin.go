@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/preset"
-	"github.com/mrmhthegreat/airouter/pkg/store"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/preset"
+	"github.com/mrmhthegreat/airouter/v2/pkg/store"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // CreateTenant validates and stores a new tenant, returning the freshly

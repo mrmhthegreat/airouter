@@ -11,8 +11,8 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/mrmhthegreat/airouter/pkg/rag"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/rag"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Knowledge implements `knowledge create|list|docs|add|rm|search|ask|reindex`:

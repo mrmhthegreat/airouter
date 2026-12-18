@@ -13,7 +13,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // How secrets are kept

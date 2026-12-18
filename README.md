@@ -13,8 +13,8 @@ Groq · Gemini · Gemma · OpenRouter · Z.AI GLM · Mistral · SambaNova · Oll
 [![Security](https://github.com/mrmhthegreat/airouter/actions/workflows/security.yml/badge.svg)](https://github.com/mrmhthegreat/airouter/actions/workflows/security.yml)
 [![Docs](https://github.com/mrmhthegreat/airouter/actions/workflows/docs.yml/badge.svg)](https://mrmhthegreat.github.io/airouter/)
 [![Release](https://img.shields.io/github/v/release/mrmhthegreat/airouter)](https://github.com/mrmhthegreat/airouter/releases)
-[![Go Reference](https://pkg.go.dev/badge/github.com/mrmhthegreat/airouter.svg)](https://pkg.go.dev/github.com/mrmhthegreat/airouter)
-[![Go Report Card](https://goreportcard.com/badge/github.com/mrmhthegreat/airouter)](https://goreportcard.com/report/github.com/mrmhthegreat/airouter)
+[![Go Reference](https://pkg.go.dev/badge/github.com/mrmhthegreat/airouter/v2.svg)](https://pkg.go.dev/github.com/mrmhthegreat/airouter/v2)
+[![Go Report Card](https://goreportcard.com/badge/github.com/mrmhthegreat/airouter/v2)](https://goreportcard.com/report/github.com/mrmhthegreat/airouter/v2)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/mrmhthegreat/airouter)](go.mod)
 [![License](https://img.shields.io/github/license/mrmhthegreat/airouter)](./LICENSE)
 [![Stars](https://img.shields.io/github/stars/mrmhthegreat/airouter?style=flat)](https://github.com/mrmhthegreat/airouter/stargazers)
@@ -85,7 +85,7 @@ Pick one:
 #    https://github.com/mrmhthegreat/airouter/releases/latest
 
 # 2. With Go
-go install github.com/mrmhthegreat/airouter/cmd/airouter@latest
+go install github.com/mrmhthegreat/airouter/v2/cmd/airouter@latest
 
 # 3. Docker (published to GHCR by the release workflow)
 docker run -p 8080:8080 -v "$(pwd)/data:/data" \
@@ -568,14 +568,14 @@ reports its own.
 ## As a Go package (in your own projects)
 
 ```bash
-go get github.com/mrmhthegreat/airouter@latest
+go get github.com/mrmhthegreat/airouter/v2@latest
 # not published yet? in your project's go.mod:
 #   require github.com/mrmhthegreat/airouter v0.0.0
 #   replace github.com/mrmhthegreat/airouter => ../airouter
 ```
 
 ```go
-import "github.com/mrmhthegreat/airouter"
+import "github.com/mrmhthegreat/airouter/v2"
 
 c, err := airouter.Open(airouter.Options{DB: "ai.db"})   // keys encrypted at rest
 if err != nil { log.Fatal(err) }

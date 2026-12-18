@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/sqlopen"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/sqlopen"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // This test answers: "can several PROCESSES share one SQLite file under load?"

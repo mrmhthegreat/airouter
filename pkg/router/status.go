@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // ProviderStatus is the live, human-readable state of one provider. Returned

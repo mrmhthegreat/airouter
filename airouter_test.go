@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 func fakeChat(t *testing.T) *httptest.Server {

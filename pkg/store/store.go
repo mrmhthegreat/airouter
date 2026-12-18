@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Store is the persistence interface used by the router. Methods are grouped:

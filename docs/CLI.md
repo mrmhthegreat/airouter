@@ -6,7 +6,7 @@ CGO_ENABLED=0 make build        # pure-Go SQLite (no C compiler needed)
 ./bin/airouter <command> [flags]
 ```
 
-Or install from source: `go install github.com/mrmhthegreat/airouter/cmd/airouter@latest`.
+Or install from source: `go install github.com/mrmhthegreat/airouter/v2/cmd/airouter@latest`.
 Pre-built binaries for Linux, macOS and Windows (amd64 + arm64): `make release` (output in `dist/`).
 
 ## Contents

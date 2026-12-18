@@ -10,9 +10,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/mrmhthegreat/airouter/pkg/preset"
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/preset"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Provider implements `provider add|list|rm|enable|disable|reset|set-key|limits|import`.

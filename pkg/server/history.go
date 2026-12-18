@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // parseWhen reads a time as RFC 3339 ("2026-11-20T10:00:00Z") or a date ("2026-11-20").

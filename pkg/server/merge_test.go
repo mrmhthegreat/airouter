@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 func makeTenant(t *testing.T, r *router.Router, id string) string {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // RateInfo is what a provider told us about its own limits in response

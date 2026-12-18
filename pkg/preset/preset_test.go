@@ -3,7 +3,7 @@ package preset
 import (
 	"testing"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 func TestApplyFillsDefaults(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Transcribe implements `transcribe [flags] AUDIO_FILE`. Calls

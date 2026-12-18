@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/store"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/store"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 func newCapRouter(t *testing.T, wait time.Duration) *Router {

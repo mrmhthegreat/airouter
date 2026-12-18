@@ -6,8 +6,8 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Ollama implements `ollama list` and `ollama add [-tenant ID] MODEL...`.

@@ -1,4 +1,4 @@
-module github.com/mrmhthegreat/airouter
+module github.com/mrmhthegreat/airouter/v2
 
 go 1.26.12
 

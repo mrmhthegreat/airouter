@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Only successful shared-pool requests count toward a pool-only cap: failed

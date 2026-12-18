@@ -8,8 +8,8 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/mrmhthegreat/airouter/pkg/store"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/store"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Tenant implements `tenant add NAME [-limit N] [-tz ZONE] | tenant list |

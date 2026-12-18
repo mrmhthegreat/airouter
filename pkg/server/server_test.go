@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/store"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/store"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // okBody returns an OpenAI-compatible success body.

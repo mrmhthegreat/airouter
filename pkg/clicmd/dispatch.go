@@ -21,7 +21,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // UsageText is the top-level help. Exported so embedders can show it from

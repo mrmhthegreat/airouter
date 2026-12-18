@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // readStream reads a streamed chat answer and hands each piece of text to emit as

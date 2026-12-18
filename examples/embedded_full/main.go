@@ -41,9 +41,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mrmhthegreat/airouter"
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 func main() {
@@ -147,7 +147,7 @@ func main() {
 	// binary supports (`provider list`, `bootstrap`, `presets`, `free-pool`,
 	// `ask`, `speak`, `transcribe`, `tenant`, `usage`, `me`):
 	//
-	//   import "github.com/mrmhthegreat/airouter/pkg/clicmd"
+	//   import "github.com/mrmhthegreat/airouter/v2/pkg/clicmd"
 	//   if len(os.Args) > 1 && os.Args[1] == "cli" {
 	//       clicmd.Dispatch(os.Args[2:])  // e.g. `./embedded_full cli provider list`
 	//       return

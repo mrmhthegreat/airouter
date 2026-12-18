@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/preset"
-	"github.com/mrmhthegreat/airouter/pkg/store"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/preset"
+	"github.com/mrmhthegreat/airouter/v2/pkg/store"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // okBody builds an OpenAI-compatible success body with the given text and 100 tokens.

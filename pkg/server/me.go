@@ -8,9 +8,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mrmhthegreat/airouter/pkg/preset"
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/preset"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // /v1/me/*  — self-service for ONE tenant: its own models, keys and limits.

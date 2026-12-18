@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/store"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/store"
 )
 
 // ragUpstream answers /embeddings (bag of words) and /chat/completions.

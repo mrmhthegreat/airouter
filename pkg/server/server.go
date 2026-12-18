@@ -31,10 +31,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/preset"
-	"github.com/mrmhthegreat/airouter/pkg/rag"
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/preset"
+	"github.com/mrmhthegreat/airouter/v2/pkg/rag"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // NewHandler returns the HTTP API. The same *router.Router can be shared

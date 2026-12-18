@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // sineWAV makes a short real WAV file with ffmpeg; the test is skipped when

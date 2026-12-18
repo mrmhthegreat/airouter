@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/sqlopen"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/sqlopen"
 )
 
 // DbFlag registers the standard -db flag. Default is $AIROUTER_DB or ./airouter.db.

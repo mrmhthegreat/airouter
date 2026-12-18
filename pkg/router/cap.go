@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // capGate applies a tenant's daily request cap. Generate, Speak and Transcribe

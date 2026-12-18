@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Both stores must behave the same for voices, tenant caps and the pool-only usage count.

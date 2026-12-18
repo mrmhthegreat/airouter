@@ -22,11 +22,11 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/server"
-	"github.com/mrmhthegreat/airouter/pkg/sqlopen"
-	"github.com/mrmhthegreat/airouter/pkg/store"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/server"
+	"github.com/mrmhthegreat/airouter/v2/pkg/sqlopen"
+	"github.com/mrmhthegreat/airouter/v2/pkg/store"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Options configures Open.

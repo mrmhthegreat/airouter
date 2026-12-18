@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/elevenlabs"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/elevenlabs"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // isElevenLabs reports whether the provider talks to ElevenLabs. Like Gemini,

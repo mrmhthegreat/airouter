@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 func entry(id, tenant, conv, kind, provider, prompt, response string, at time.Time) types.HistoryEntry {

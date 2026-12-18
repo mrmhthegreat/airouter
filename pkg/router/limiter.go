@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // requestHit is one request recorded in the rolling 60-second window used to

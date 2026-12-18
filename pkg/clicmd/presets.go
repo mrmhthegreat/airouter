@@ -8,7 +8,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/mrmhthegreat/airouter/pkg/preset"
+	"github.com/mrmhthegreat/airouter/v2/pkg/preset"
 )
 
 // Presets implements `presets` — prints every built-in provider preset

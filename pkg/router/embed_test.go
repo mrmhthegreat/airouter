@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // embedServer answers POST /embeddings with one 2-number vector per input

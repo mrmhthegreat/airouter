@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mrmhthegreat/airouter/pkg/rag"
+	"github.com/mrmhthegreat/airouter/v2/pkg/rag"
 )
 
 // ragErr turns a rag error into an HTTP answer.

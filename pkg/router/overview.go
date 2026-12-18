@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // CapStatus says how much of a tenant's daily request cap is used.

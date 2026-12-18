@@ -14,9 +14,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/server"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/server"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // Ask implements `ask [flags] PROMPT...`. Calls *airouter.Client.Generate.

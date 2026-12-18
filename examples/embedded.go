@@ -26,9 +26,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/mrmhthegreat/airouter"
-	"github.com/mrmhthegreat/airouter/pkg/router"
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 func main() {
@@ -131,7 +131,7 @@ func main() {
 	//   See embedded_full.go for a runnable version.
 	//
 	// - Use the clicmd package for terminal access:
-	//     import "github.com/mrmhthegreat/airouter/pkg/clicmd"
+	//     import "github.com/mrmhthegreat/airouter/v2/pkg/clicmd"
 	//     clicmd.Provider([]string{"list"})   // same as `airouter provider list`
 	//
 	// - Add or remove providers programmatically:

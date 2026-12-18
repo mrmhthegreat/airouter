@@ -1,5 +1,5 @@
 // Command airouter is the CLI entry point. All subcommand logic lives in
-// github.com/mrmhthegreat/airouter/pkg/clicmd — this file just dispatches.
+// github.com/mrmhthegreat/airouter/v2/pkg/clicmd — this file just dispatches.
 //
 // Build a binary from this package and you get the standalone airouter CLI.
 // Import the clicmd package from any other Go program and you get the same
@@ -11,7 +11,7 @@ import (
 	"os"
 	_ "time/tzdata" // embed the IANA zone database (Windows has none)
 
-	"github.com/mrmhthegreat/airouter/pkg/clicmd"
+	"github.com/mrmhthegreat/airouter/v2/pkg/clicmd"
 )
 
 // version is stamped at build time by the Makefile, GoReleaser and the

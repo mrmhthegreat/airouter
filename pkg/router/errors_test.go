@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 func status(code int, hdr map[string]string, body string) func(http.ResponseWriter, map[string]any) {

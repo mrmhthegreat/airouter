@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mrmhthegreat/airouter/pkg/types"
+	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
 
 // SQLStore is the SQLite-backed implementation of Store. It works with either

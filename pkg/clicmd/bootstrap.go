@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/mrmhthegreat/airouter/pkg/preset"
-	"github.com/mrmhthegreat/airouter/pkg/router"
+	"github.com/mrmhthegreat/airouter/v2/pkg/preset"
+	"github.com/mrmhthegreat/airouter/v2/pkg/router"
 )
 
 // Bootstrap implements `bootstrap [-preset NAME] [-category a,b,c] [-overwrite]

@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed (breaking for Go importers)
+- The Go module path is now `github.com/mrmhthegreat/airouter/v2`. Go only accepts tags `v2.0.0` and above when the module path
+  ends in `/v2`, so the earlier `v2.x` tags were ignored by the Go proxy and pkg.go.dev kept showing `v1.2.0`. Update imports to
+  `github.com/mrmhthegreat/airouter/v2/...` and install the CLI with
+  `go install github.com/mrmhthegreat/airouter/v2/cmd/airouter@latest`. Release binaries and Docker images are unaffected.
+
 ### Added
 - Long chats can go on: `context_mode` (`recent` or `summary`) and `context_chars` on chat requests. In `summary` mode the
   last `history_turns` turns are sent word for word and older turns are folded into a rolling summary written by one of
