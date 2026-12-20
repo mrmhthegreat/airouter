@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -126,13 +127,13 @@ func stdoutIsTerminal() bool {
 	if err != nil {
 		return false
 	}
-	return fi.Mode().Type() == fs.ModeCharDevice
+	return fi.Mode()&fs.ModeCharDevice != 0 // Type() also has ModeDevice set, so == never matched
 }
 
 // Serve implements `serve [-addr :8080]`. Runs the airouter HTTP API + web UI
 // as a standalone server. The same handler can be mounted inside another
-// program via airouter.Client.Handler(token) — see the emotion project's
-// serve.go for an example of mounting at /airouter/.
+// program via airouter.Client.Handler(token) — see examples/embedded_full for
+// an example of mounting it at a prefix.
 //
 // Args:
 //
@@ -192,15 +193,31 @@ func Serve(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	drained := make(chan struct{})
 	go func() {
+		defer close(drained)
 		<-ctx.Done()
 		sh, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(sh)
 	}()
-	fmt.Fprintf(os.Stderr, "airouter listening on %s (db: %s)\n  web UI:        http://localhost%s/\n  OpenAI base:   http://localhost%s/v1\n", *addr, *db, *addr, *addr)
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	base := localURL(*addr)
+	fmt.Fprintf(os.Stderr, "airouter listening on %s (db: %s)\n  web UI:        %s/\n  OpenAI base:   %s/v1\n", *addr, *db, base, base)
+	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	<-drained // ListenAndServe returns at once; let the requests in progress finish
 	return nil
+}
+
+// localURL is the address to open in a browser on this machine for a listen address.
+func localURL(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return "http://" + addr
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "localhost"
+	}
+	return "http://" + net.JoinHostPort(host, port)
 }

@@ -51,7 +51,7 @@ func (r *Router) transcribe(ctx context.Context, req types.TranscribeRequest) (*
 		}
 	}
 	if len(cands) == 0 {
-		return nil, errors.New("airouter: no STT providers configured (run `airouter bootstrap -category stt`)")
+		return nil, noProviders("no STT providers configured (run `airouter bootstrap -category stt`)")
 	}
 
 	var attempts []types.Attempt
@@ -109,7 +109,11 @@ func (r *Router) transcribe(ctx context.Context, req types.TranscribeRequest) (*
 		}
 
 		text, lang, err := r.callTranscribe(ctx, picked.cfg, req)
-		picked.state.release(0)
+		tokens := 0
+		if err == nil {
+			tokens = estimateTokens(text) // not reported by the providers; see speak
+		}
+		picked.state.release(now, tokens)
 		// Estimate input audio duration from the byte count + filename mime.
 		// For WAV we parse the header for exact duration; for everything else
 		// we fall back to a bytes-per-second heuristic. This is rough but
@@ -118,11 +122,7 @@ func (r *Router) transcribe(ctx context.Context, req types.TranscribeRequest) (*
 		if err == nil && audioSecs > 0 {
 			picked.state.releaseAudio(audioSecs, r.now())
 		}
-		errs := 0
-		if err != nil {
-			errs = 1
-		}
-		_ = r.store.AddUsage(ctx, req.TenantID, picked.cfg.ID, dayOf(picked.cfg, now), 1, 0, errs)
+		r.bookUsage(ctx, tenant, picked.cfg, now, tokens, err != nil)
 		if err == nil {
 			out := &types.TranscribeResponse{
 				Text:      text,
@@ -216,8 +216,7 @@ func (r *Router) callTranscribeOpenAI(ctx context.Context, p types.ProviderConfi
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode/100 != 2 {
-		ra, _ := atoiSafe(resp.Header.Get("Retry-After"))
-		return "", "", &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: time.Duration(ra) * time.Second}
+		return "", "", &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), r.now())}
 	}
 	// Response shape: {"text": "..."} (default json format).
 	var parsed struct {
@@ -312,10 +311,17 @@ func (r *Router) callTranscribeGemini(ctx context.Context, p types.ProviderConfi
 	return text, "", nil
 }
 
+// geminiRoot is the host part of a Gemini base URL. The presets end in /v1beta (or
+// /v1beta/openai), but uploads live at /upload/v1beta, so the version is added per call.
+func geminiRoot(p types.ProviderConfig) string {
+	base := strings.TrimSuffix(strings.TrimRight(p.BaseURL, "/"), "/openai")
+	return strings.TrimSuffix(base, "/v1beta")
+}
+
 // geminiUploadFile uploads raw audio bytes to Gemini's Files API and returns
 // the file's name (e.g. "files/abc123") and URI.
 func (r *Router) geminiUploadFile(ctx context.Context, p types.ProviderConfig, audio []byte, mimeType, filename string) (fileName, fileURI string, err error) {
-	url := p.BaseURL + "/upload/v1beta/files?uploadType=multipart"
+	url := geminiRoot(p) + "/upload/v1beta/files?uploadType=multipart"
 
 	// Build the multipart/related body manually (mime/multipart produces
 	// multipart/form-data, which is a different format).
@@ -349,8 +355,7 @@ func (r *Router) geminiUploadFile(ctx context.Context, p types.ProviderConfig, a
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if resp.StatusCode/100 != 2 {
-		ra, _ := atoiSafe(resp.Header.Get("Retry-After"))
-		return "", "", &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: time.Duration(ra) * time.Second}
+		return "", "", &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), r.now())}
 	}
 	var parsed struct {
 		File struct {
@@ -369,7 +374,7 @@ func (r *Router) geminiUploadFile(ctx context.Context, p types.ProviderConfig, a
 // geminiWaitForFile polls GET /v1beta/files/{name} until state == ACTIVE or
 // FAILED. Returns an error if the file fails to process or the context expires.
 func (r *Router) geminiWaitForFile(ctx context.Context, p types.ProviderConfig, fileName string) error {
-	url := p.BaseURL + "/v1beta/" + fileName // fileName is "files/abc123"
+	url := geminiRoot(p) + "/v1beta/" + fileName // fileName is "files/abc123"
 	deadline := time.Now().Add(60 * time.Second)
 	for time.Now().Before(deadline) {
 		select {
@@ -423,7 +428,7 @@ func (r *Router) geminiWaitForFile(ctx context.Context, p types.ProviderConfig, 
 // geminiTranscribeInteractions POSTs the file URI to /v1beta/interactions and
 // returns the transcribed text from output_text.
 func (r *Router) geminiTranscribeInteractions(ctx context.Context, p types.ProviderConfig, fileURI string, req types.TranscribeRequest) (string, error) {
-	url := p.BaseURL + "/v1beta/interactions"
+	url := geminiRoot(p) + "/v1beta/interactions"
 	body := map[string]any{
 		"model": "models/" + p.Model,
 		"input": []map[string]any{
@@ -460,8 +465,7 @@ func (r *Router) geminiTranscribeInteractions(ctx context.Context, p types.Provi
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode/100 != 2 {
-		ra, _ := atoiSafe(resp.Header.Get("Retry-After"))
-		return "", &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: time.Duration(ra) * time.Second}
+		return "", &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), r.now())}
 	}
 	var parsed struct {
 		OutputText string `json:"output_text"`
@@ -488,7 +492,7 @@ func (r *Router) geminiDeleteFile(ctx context.Context, p types.ProviderConfig, f
 	if fileName == "" {
 		return nil
 	}
-	url := p.BaseURL + "/v1beta/" + fileName
+	url := geminiRoot(p) + "/v1beta/" + fileName
 	httpReq, _ := http.NewRequestWithContext(ctx, http.MethodDelete, url, nil)
 	if k := p.ResolveKey(); k != "" {
 		httpReq.Header.Set("x-goog-api-key", k)

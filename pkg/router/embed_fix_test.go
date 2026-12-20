@@ -249,9 +249,13 @@ func TestOverviewOwnAndPoolCountsIgnoreFailures(t *testing.T) {
 			poolID = s.ID
 		}
 	}
-	day := r.now().UTC().Format("2006-01-02")
-	_ = r.Store().AddUsage(ctx, "acme", poolID, day, 5, 0, 2) // 5 attempts, 2 failed: 3 served
-	_ = r.Store().AddUsage(ctx, "acme", own.ID, day, 4, 0, 1) // 4 attempts, 1 failed: 3 served
+	tenant := &types.Tenant{ID: "acme"}
+	for i := 0; i < 5; i++ { // 5 attempts, 2 failed: 3 served
+		r.bookUsage(ctx, tenant, types.ProviderConfig{ID: poolID}, r.now(), 0, i < 2)
+	}
+	for i := 0; i < 4; i++ { // 4 attempts, 1 failed: 3 served
+		r.bookUsage(ctx, tenant, types.ProviderConfig{ID: own.ID, TenantID: "acme"}, r.now(), 0, i < 1)
+	}
 	ov, err := r.TenantOverview(ctx, "acme")
 	if err != nil {
 		t.Fatal(err)

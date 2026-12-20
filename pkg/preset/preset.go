@@ -310,8 +310,8 @@ var FreePool = []FreeModel{
 
 	// Z.AI GLM Flash — free, no daily token cap and no fixed RPM. The only limit is
 	// ONE concurrent request per model (a second one gets HTTP 429, code 1302), so
-	// Workers is 1 and the router queues instead of failing. Source: Z.AI docs as
-	// relayed by the project owner; not re-verified against the live console.
+	// Workers is 1 and the router queues instead of failing. Check Z.AI's docs for
+	// the current limits.
 	{Preset: "zai", Model: "glm-4.7-flash", Category: CategoryText, RPM: 0, RPD: 0, TPM: 0, Priority: 55, Workers: 1,
 		Notes:      "Free. 1 concurrent request. 200K context, 128K output. Reasoning model.",
 		VerifiedOn: "2026-11-20"},

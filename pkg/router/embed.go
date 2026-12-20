@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -78,7 +77,7 @@ func (r *Router) embed(ctx context.Context, req types.EmbedRequest) (*types.Embe
 		}
 	}
 	if len(cands) == 0 {
-		return nil, errors.New("airouter: no embedding providers configured (add a provider with category \"embed\")")
+		return nil, noProviders("no embedding providers configured (add a provider with category \"embed\")")
 	}
 	if r.requestTimeout > 0 {
 		var cancel context.CancelFunc
@@ -144,15 +143,11 @@ func (r *Router) embed(ctx context.Context, req types.EmbedRequest) (*types.Embe
 		if err == nil {
 			err = checkEmbedDims(vecs, req.Dimensions)
 		}
-		picked.state.release(tokens)
+		picked.state.release(now, tokens)
 		if hdr != nil {
 			r.observe(ctx, picked, hdr, r.now())
 		}
-		errs := 0
-		if err != nil {
-			errs = 1
-		}
-		_ = r.store.AddUsage(ctx, req.TenantID, picked.cfg.ID, dayOf(picked.cfg, now), 1, tokens, errs)
+		r.bookUsage(ctx, tenant, picked.cfg, now, tokens, err != nil)
 		if err == nil {
 			return &types.EmbedResponse{
 				Vectors: vecs, Dimensions: len(vecs[0]), Tokens: tokens, Provider: picked.cfg.Name, Model: picked.cfg.Model,
@@ -235,8 +230,7 @@ func (r *Router) callEmbedBatch(ctx context.Context, p types.ProviderConfig, tex
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	if resp.StatusCode/100 != 2 {
-		ra, _ := atoiSafe(resp.Header.Get("Retry-After"))
-		return nil, resp.Header, &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: time.Duration(ra) * time.Second, Header: resp.Header}
+		return nil, resp.Header, &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), r.now()), Header: resp.Header}
 	}
 	var parsed struct {
 		Data []struct {

@@ -168,7 +168,10 @@ func (r *Router) callProvider(ctx context.Context, p types.ProviderConfig, msgs 
 		text, tokens, err := readStream(resp.Body, p.Kind == "ollama", req.OnToken)
 		return text, tokens, resp.Header, handled, err
 	}
-	data, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	data, rerr := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if rerr != nil && resp.StatusCode/100 == 2 { // cut off or timed out halfway: an outage, not a bad answer
+		return "", 0, resp.Header, handled, rerr
+	}
 	if resp.StatusCode/100 != 2 {
 		return "", 0, resp.Header, handled, &types.HTTPError{Code: resp.StatusCode, Body: string(data),
 			RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), r.now()), Header: resp.Header}

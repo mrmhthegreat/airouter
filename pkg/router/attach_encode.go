@@ -212,8 +212,7 @@ func (r *Router) callGeminiChat(ctx context.Context, p types.ProviderConfig, ws 
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	if resp.StatusCode/100 != 2 {
-		ra, _ := atoiSafe(resp.Header.Get("Retry-After"))
-		return "", 0, resp.Header, &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: time.Duration(ra) * time.Second, Header: resp.Header}
+		return "", 0, resp.Header, &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), r.now()), Header: resp.Header}
 	}
 	var out struct {
 		Candidates []struct {

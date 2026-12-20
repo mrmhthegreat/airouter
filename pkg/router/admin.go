@@ -35,7 +35,7 @@ func (r *Router) CreateTenant(ctx context.Context, t types.Tenant) (types.Tenant
 		t.TZ = "UTC"
 	}
 	if _, err := time.LoadLocation(t.TZ); err != nil {
-		return t, "", fmt.Errorf("unknown tz %q", t.TZ)
+		return t, "", fmt.Errorf("%w: unknown tz %q", types.ErrBadRequest, t.TZ)
 	}
 	if t.Name == "" {
 		t.Name = t.ID
@@ -123,7 +123,7 @@ func (r *Router) SetProviderKey(ctx context.Context, id int64, key string) error
 	}
 	for _, p := range ps {
 		if p.ID == id {
-			p.APIKey = key
+			p.APIKey, p.APIKeyEnv = key, "" // an environment variable would win over the new key
 			return r.SaveProvider(ctx, &p)
 		}
 	}

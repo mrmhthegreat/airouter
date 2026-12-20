@@ -116,7 +116,11 @@ func Me(args []string) error {
 		return ReadSecret("", "Provider API key")
 	}
 	idArg := func() (string, error) {
-		if len(pos) != 1 {
+		want := 1
+		if cmd == "caps" && len(pos) == 2 { // caps ID LIST
+			want = 2
+		}
+		if len(pos) != want {
 			return "", errors.New("expected one model id (see `me list`)")
 		}
 		if _, err := strconv.ParseInt(pos[0], 10, 64); err != nil {
@@ -147,7 +151,7 @@ func Me(args []string) error {
 	case "catalog":
 		p := ""
 		if presetName != "" {
-			p = "?preset=" + presetName
+			p = "?preset=" + neturl.QueryEscape(presetName)
 		}
 		out, err = c.call("GET", "/v1/me/catalog"+p, nil)
 	case "add":
@@ -188,8 +192,8 @@ func Me(args []string) error {
 			return e
 		}
 		spec := "auto"
-		if fs.NArg() >= 2 {
-			spec = strings.ToLower(strings.TrimSpace(fs.Arg(1)))
+		if len(pos) == 2 {
+			spec = strings.ToLower(strings.TrimSpace(pos[1]))
 		}
 		body := map[string]any{}
 		switch spec {
@@ -250,7 +254,7 @@ func Me(args []string) error {
 	case "usage":
 		p := ""
 		if day != "" {
-			p = "?day=" + day
+			p = "?day=" + neturl.QueryEscape(day)
 		}
 		out, err = c.call("GET", "/v1/me/usage"+p, nil)
 	case "update":
@@ -267,10 +271,10 @@ func Me(args []string) error {
 		out, err = c.call("PATCH", "/v1/me", body)
 	case "history":
 		switch {
-		case fs.NArg() >= 2 && fs.Arg(0) == "show":
-			out, err = c.call("GET", "/v1/history/"+fs.Arg(1), nil)
-		case fs.NArg() >= 2 && fs.Arg(0) == "rm":
-			out, err = c.call("DELETE", "/v1/history/"+fs.Arg(1), nil)
+		case len(pos) >= 2 && pos[0] == "show":
+			out, err = c.call("GET", "/v1/history/"+neturl.PathEscape(pos[1]), nil)
+		case len(pos) >= 2 && pos[0] == "rm":
+			out, err = c.call("DELETE", "/v1/history/"+neturl.PathEscape(pos[1]), nil)
 		default:
 			q := neturl.Values{"limit": {fmt.Sprint(hlimit)}}
 			for k, v := range map[string]string{"conversation_id": hconv, "q": hq, "kind": hkind} {

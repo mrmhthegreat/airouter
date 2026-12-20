@@ -221,6 +221,11 @@ func (s *apiServer) resolveTenant(w http.ResponseWriter, r *http.Request) (*type
 // maxUploadBytes bounds a request with attached files (JSON with base64, or multipart).
 const maxUploadBytes = 48 << 20
 
+// maxAudioBytes bounds one recording sent for transcription.
+const maxAudioBytes = 32 << 20
+
+const audioTooBig = "the audio file is larger than 32 MB; split it or send a compressed format"
+
 func (s *apiServer) generate(w http.ResponseWriter, r *http.Request) {
 	t, ok := s.resolveTenant(w, r)
 	if !ok {
@@ -331,9 +336,17 @@ func (s *apiServer) usage(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error(), nil)
 		return
 	}
+	provs := s.r.Status(r.Context(), t.ID)
+	if !s.isAdmin(r) { // shared models belong to the operator: no key fingerprint, no upstream address
+		for i := range provs {
+			if provs[i].TenantID == "" {
+				provs[i].BaseURL, provs[i].KeyHint = "", ""
+			}
+		}
+	}
 	writeJSON(w, 200, map[string]any{
 		"usage":       rep,
-		"providers":   s.r.Status(r.Context(), t.ID),
+		"providers":   provs,
 		"server_time": time.Now().UTC().Format(time.RFC3339),
 	})
 }
@@ -393,8 +406,15 @@ func (s *apiServer) transcribe(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// 32 MB max upload — enough for ~30 minutes of compressed audio.
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
+	// 32 MB max upload — enough for ~30 minutes of compressed audio. A larger file is
+	// refused: cutting it short would return half a transcript without saying so.
+	r.Body = http.MaxBytesReader(w, r.Body, maxAudioBytes+1<<20) // plus room for the form fields
+	if err := r.ParseMultipartForm(16 << 20); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeErr(w, http.StatusRequestEntityTooLarge, audioTooBig, nil)
+			return
+		}
 		writeErr(w, 400, "invalid multipart form: "+err.Error(), nil)
 		return
 	}
@@ -404,9 +424,13 @@ func (s *apiServer) transcribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
-	audio, err := io.ReadAll(io.LimitReader(file, 32<<20))
+	audio, err := io.ReadAll(io.LimitReader(file, maxAudioBytes+1))
 	if err != nil {
 		writeErr(w, 400, "reading uploaded file: "+err.Error(), nil)
+		return
+	}
+	if len(audio) > maxAudioBytes {
+		writeErr(w, http.StatusRequestEntityTooLarge, audioTooBig, nil)
 		return
 	}
 	req := types.TranscribeRequest{

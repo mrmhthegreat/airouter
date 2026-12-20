@@ -382,13 +382,9 @@ func (r *Router) generate(ctx context.Context, req types.Request) (*types.Respon
 				err = errBadResponse("empty response")
 			}
 		}
-		picked.state.release(tokens)
+		picked.state.release(now, tokens)
 		r.observe(ctx, picked, hdr, now)
-		errs := 0
-		if err != nil {
-			errs = 1
-		}
-		_ = r.store.AddUsage(ctx, req.TenantID, picked.cfg.ID, dayOf(picked.cfg, now), 1, tokens, errs)
+		r.bookUsage(ctx, tenant, picked.cfg, now, tokens, err != nil)
 		if err == nil {
 			picked.state.markSuccess()
 			if req.OnToken != nil && !emitted { // a provider path that cannot stream (e.g. native file input)

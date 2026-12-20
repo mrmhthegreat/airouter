@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/mrmhthegreat/airouter/v2/pkg/types"
 )
@@ -62,7 +63,7 @@ func (r *Router) speak(ctx context.Context, req types.SpeakRequest) (*types.Spea
 		return nil, verr
 	}
 	if len(cands) == 0 {
-		return nil, errors.New("airouter: no TTS providers configured (run `airouter bootstrap -category tts`)")
+		return nil, noProviders("no TTS providers configured (run `airouter bootstrap -category tts`)")
 	}
 
 	var attempts []types.Attempt
@@ -125,7 +126,13 @@ func (r *Router) speak(ctx context.Context, req types.SpeakRequest) (*types.Spea
 		}
 
 		audio, contentType, format, voice, err := r.callSpeak(ctx, picked.cfg, req)
-		picked.state.release(0) // TTS does not return tokens; release the slot
+		// Speech providers do not report tokens. Book an estimate from the text, or every
+		// call would hold the default guess and a small TPM limit would allow one a minute.
+		tokens := 0
+		if err == nil {
+			tokens = estimateTokens(req.Text)
+		}
+		picked.state.release(now, tokens)
 		// Estimate output audio duration from the input text length. Average
 		// speaking rate is ~150 wpm = ~15 chars/sec. This is rough but keeps
 		// us under the ASH/ASD caps with the 90% safety margin in acquire.
@@ -133,11 +140,7 @@ func (r *Router) speak(ctx context.Context, req types.SpeakRequest) (*types.Spea
 		if err == nil && audioSecs > 0 {
 			picked.state.releaseAudio(audioSecs, r.now())
 		}
-		errs := 0
-		if err != nil {
-			errs = 1
-		}
-		_ = r.store.AddUsage(ctx, req.TenantID, picked.cfg.ID, dayOf(picked.cfg, now), 1, 0, errs)
+		r.bookUsage(ctx, tenant, picked.cfg, now, tokens, err != nil)
 		if err == nil {
 			// The caller may want mp3 or opus while the provider returns WAV.
 			audio, contentType, format = maybeConvert(ctx, audio, contentType, format, req.Format)
@@ -247,8 +250,7 @@ func (r *Router) callSpeakOpenAI(ctx context.Context, p types.ProviderConfig, re
 	defer resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
-		ra, _ := atoiSafe(resp.Header.Get("Retry-After"))
-		return nil, "", "", voice, &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: time.Duration(ra) * time.Second}
+		return nil, "", "", voice, &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), r.now())}
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20)) // 32 MB cap on audio
 	if err != nil {
@@ -301,8 +303,7 @@ func (r *Router) callSpeakGemini(ctx context.Context, p types.ProviderConfig, re
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if resp.StatusCode/100 != 2 {
-		ra, _ := atoiSafe(resp.Header.Get("Retry-After"))
-		return nil, "", "", voice, &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: time.Duration(ra) * time.Second}
+		return nil, "", "", voice, &types.HTTPError{Code: resp.StatusCode, Body: string(data), RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), r.now())}
 	}
 	// Parse candidates[0].content.parts[0].inlineData.data
 	var parsed struct {
@@ -353,17 +354,8 @@ func contentTypeForFormat(format string) string {
 	}
 }
 
-// atoiSafe parses a string to int, returning 0 on error. Used for Retry-After.
-func atoiSafe(s string) (int, error) {
-	n := 0
-	for _, c := range s {
-		if c < '0' || c > '9' {
-			return 0, fmt.Errorf("not an int")
-		}
-		n = n*10 + int(c-'0')
-	}
-	return n, nil
-}
+// estimateTokens is the usual rough guess of 4 characters per token, at least 1.
+func estimateTokens(text string) int { return utf8.RuneCountInString(text)/4 + 1 }
 
 // bytesReader is a tiny wrapper to avoid importing bytes here just for
 // bytes.NewReader — keeps the import list small.
@@ -386,10 +378,10 @@ func (r *byteSliceReader) Read(p []byte) (int, error) {
 // duration metadata. Always at least 1 second.
 //
 // This is intentionally rough — the 90% safety margin in acquire absorbs the
-// error. For non-Latin scripts (Arabic, Chinese, etc.) the chars/sec rate is
-// similar because those scripts are denser per character.
+// error. Characters are counted, not bytes: an Arabic letter takes two bytes but
+// is spoken about as fast as a Latin one.
 func estimateTTSAudioSeconds(text string) int {
-	n := len(text)
+	n := utf8.RuneCountInString(text)
 	if n == 0 {
 		return 0
 	}
