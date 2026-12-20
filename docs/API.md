@@ -207,7 +207,7 @@ curl -s http://localhost:8080/v1/speak -H "Authorization: Bearer air_..." \
 
 ## POST `/v1/transcribe` (speech to text)
 
-**Auth:** tenant key. **Content type:** `multipart/form-data`. **Max upload:** 32 MB. Only STT-category providers are used.
+**Auth:** tenant key. **Content type:** `multipart/form-data`. **Max upload:** 32 MB (a larger file answers `413`). Only STT-category providers are used.
 
 ### Form fields
 
@@ -650,13 +650,15 @@ Presets: `groq`, `gemini`, `gemma`, `gemini-tts`, `elevenlabs`, `openrouter`, `m
 
 - `state`: `ok`, `disabled`, `no api key`, `cooling down`, `daily request limit reached`, `daily audio seconds limit reached`, or `paused: <reason>`.
 - `limits_source`: `reported` (the provider told us its limits) or `config`.
-- `key_source`: `env`, `db`, `none`, `not needed`. `key_hint` is a masked fingerprint like `…a1b2`.
+- `key_source`: `env`, `db`, `none`, `not needed`. `key_hint` is a masked fingerprint like `…a1b2`. With a tenant key, `base_url` and `key_hint` of shared models are left empty.
 
 ### Tenant
 
 `{ id, name, tz, daily_request_limit (0 = unlimited), pool_only_cap, disabled, created_at }`
 
 **`pool_only_cap`**: when `true` the daily cap counts only answers from the **shared pool**. Requests served by the tenant's own keys are free and keep working after the cap is reached. Applies to text, speech and transcription alike. (A model the operator restricted to one tenant with `provider add -tenant` also counts as that tenant's own.) If the tenant's own models are all busy, the request spills into the shared pool and then counts.
+
+The cap follows the tenant's own day (`tz`), not the provider's: it resets at the tenant's midnight even when the provider's quota resets at another time.
 
 ### What happens on a provider failure
 

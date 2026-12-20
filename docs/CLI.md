@@ -6,8 +6,8 @@ CGO_ENABLED=0 make build        # pure-Go SQLite (no C compiler needed)
 ./bin/airouter <command> [flags]
 ```
 
-Or install from source: `go install github.com/mrmhthegreat/airouter/v2/cmd/airouter@latest`.
-Pre-built binaries for Linux, macOS and Windows (amd64 + arm64): `make release` (output in `dist/`).
+Or install with Go: `go install github.com/mrmhthegreat/airouter/v2/cmd/airouter@latest`, or download a binary for
+Linux, macOS or Windows (amd64 + arm64) from the [latest release](https://github.com/mrmhthegreat/airouter/releases/latest).
 
 ## Contents
 
@@ -206,7 +206,7 @@ airouter serve [flags]
 | Flag | Default | Description |
 |------|---------|-------------|
 | `-addr ADDR` | `:8080` | Listen address. |
-| `-cors ORIGINS` | `$AIROUTER_CORS` (off) | Allowed browser origins, comma-separated, or `*`. Needed when a website (for example GitHub Pages) calls your server. |
+| `-cors ORIGINS` | `$AIROUTER_CORS` (off) | Allowed browser origins, comma-separated, or `*`. Needed when a website calls your server. |
 | `-allow-tenant-urls` | off (`AIROUTER_ALLOW_TENANT_URLS=1`) | Let tenants add models with **any** base URL. Only if you trust all tenants. |
 | `-block-tenant-ollama` | off | Do not let tenants use this server's Ollama. |
 | `-max-tenant-models N` | 100 | Most models one tenant may add. |
@@ -295,7 +295,7 @@ airouter provider add -preset groq -model canopylabs/orpheus-v1-english -categor
 | `provider enable ID` / `disable ID` | Turn on / off. |
 | `provider reset ID` | Lift a pause (after fixing a key or model id). |
 | `provider set-key ID [-key KEY]` | Replace the key (asks on the terminal if `-key` omitted). Lifts any pause. |
-| `provider limits ID [-rpm N] [-rpd N] [-tpm N] [-workers N] [-priority N]` | Change limits of a tenant-owned model. Shared models: use `provider import` or the admin API. |
+| `provider limits ID [-rpm N] [-rpd N] [-tpm N] [-workers N] [-priority N]` | Change limits of a model, shared or tenant-owned. |
 | `provider import [-tenant ID] FILE.json` | Import from a JSON file. |
 | `provider caps ID [vision,pdf\|auto\|none]` | Show or set what a model takes besides text. `auto` goes back to automatic (built-in guess or discovery), `none` = text only. |
 | `provider discover ID` / `discover -all [-force]` | Ask the provider what the model can take (Ollama and OpenRouter can answer). A manual setting is kept unless `-force`. |

@@ -7,5 +7,6 @@
 - **Security problems** — report privately via
   [GitHub security advisories](https://github.com/mrmhthegreat/airouter/security/advisories/new);
   see [SECURITY.md](SECURITY.md).
+- **Anything else** — [mrmhthegreat@gmail.com](mailto:mrmhthegreat@gmail.com).
 
 Never post real API keys or your `AIROUTER_SECRET`.

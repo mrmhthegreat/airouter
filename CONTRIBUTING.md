@@ -87,8 +87,10 @@ chore(deps): bump modernc.org/sqlite to v1.34.5
 
 1. Fork → branch from `main`.
 2. Make your change. Run `make test` (or `go test ./...`).
-3. If you changed the CLI or HTTP API, update `README.md` and the relevant
-   example in `examples/`.
+3. If you changed the CLI or HTTP API, update `README.md`, `docs/` and the relevant
+   example in `examples/`. `docs/reference.html` and `docs/openapi.json` are generated:
+   edit `docs/openapi.yaml` (or the CLI list in `tools/docs/build_docs.py`) and run
+   `pip install pyyaml && python3 tools/docs/build_docs.py`.
 4. Open the PR with a description that answers: what does this change, why,
    and how was it tested?
 

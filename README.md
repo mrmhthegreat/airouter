@@ -51,8 +51,8 @@ fails over to the next one before your code even notices.
 - **JSON mode** that asks the provider for JSON and validates the response,
   failing over if a model returns junk. Models without JSON mode or a system
   role (Gemma) are handled transparently.
-- **Curated free-pool catalog** with three categories: `text` (18 models),
-  `tts` (6 models), `stt` (3 models). One `bootstrap` command seeds whichever
+- **Curated free-pool catalog** with four categories: `text` (20 models),
+  `tts` (6), `stt` (3) and `embed` (1). One `bootstrap` command seeds whichever
   categories you want.
 - **Same shape, three faces:** the CLI, the HTTP server, and the Go library
   all expose the same Request/Response types.
@@ -64,16 +64,16 @@ fails over to the next one before your code even notices.
 | [docs/API.md](docs/API.md) | Every HTTP endpoint: request body, query params, response shape, status codes |
 | [docs/CLI.md](docs/CLI.md) | Every CLI command and flag, with examples |
 | [docs/openapi.yaml](docs/openapi.yaml) | OpenAPI 3 spec (import into Postman, Insomnia, or generate clients) |
-| [docs/index.html](docs/index.html) | Landing page: the site root on GitHub Pages |
+| [docs/index.html](docs/index.html) | Landing page of the documentation site |
 | [docs/reference.html](docs/reference.html) / [docs/swagger.html](docs/swagger.html) | Browsable API and CLI reference (generated from `openapi.yaml`) and Swagger UI |
 | [docs/ATTACHMENTS.md](docs/ATTACHMENTS.md) | Send images, PDFs, audio and documents; how models are chosen by capability; text fallback |
 | [docs/RAG.md](docs/RAG.md) | Knowledge bases: upload PDFs, Word, HTML, Markdown; hybrid search; cited answers; voice questions |
 | [docs/HISTORY.md](docs/HISTORY.md) | Saved prompts, answers and models; conversations and memory; privacy, opt-outs, retention |
 | [docs/ELEVENLABS.md](docs/ELEVENLABS.md) | ElevenLabs voices, per-request voice settings, voice cloning, WhatsApp voice notes, tenant isolation of clones |
 | [docs/EMBEDDING.md](docs/EMBEDDING.md) | Use airouter as a Go library (no HTTP), pool-only caps, several processes on one SQLite file |
-| [docs/HOSTING.md](docs/HOSTING.md) | Publish the docs on GitHub Pages, and host the server (Docker, VPS, Fly.io) |
+| [docs/HOSTING.md](docs/HOSTING.md) | Host the server (Docker, VPS, Fly.io) |
 
-Live docs (after enabling Pages): https://mrmhthegreat.github.io/airouter/
+Live docs: https://mrmhthegreat.github.io/airouter/
 
 ## Install
 
@@ -87,7 +87,7 @@ Pick one:
 # 2. With Go
 go install github.com/mrmhthegreat/airouter/v2/cmd/airouter@latest
 
-# 3. Docker (published to GHCR by the release workflow)
+# 3. Docker
 docker run -p 8080:8080 -v "$(pwd)/data:/data" \
   -e AIROUTER_SECRET="$(openssl rand -hex 32)" \
   ghcr.io/mrmhthegreat/airouter:latest
@@ -139,55 +139,57 @@ real model ID, RPM/RPD/TPM from the provider's console, and a `VerifiedOn`
 date. Limits move — re-check before relying on them.
 
 The catalog groups models by category so the router can pick providers that
-match the request shape. Three categories are supported today:
+match the request shape. Four categories are supported:
 
 | Category | What it is                                                | Routed?                              |
 | -------- | --------------------------------------------------------- | ------------------------------------ |
 | `text`   | Chat, OpenAI-compatible `/chat/completions`               | Yes — `r.Generate` / `airouter ask` / `POST /v1/generate` |
 | `tts`    | Text-to-speech                                            | Yes — `r.Speak` / `airouter speak` / `POST /v1/speak`     |
-| `stt`    | Speech-to-text                                            | Yes — `r.Transcribe` / `airouter transcribe` / `POST /v1/transcribe` (Groq Whisper only — Gemini Transcribe is in catalog but not yet routed) |
+| `stt`    | Speech-to-text                                            | Yes — `r.Transcribe` / `airouter transcribe` / `POST /v1/transcribe` |
+| `embed`  | Text embeddings                                           | Yes — `r.Embed` / `POST /v1/embeddings` |
 
 ### Text models (default bootstrap pool)
 
 ```
-$ airouter free-pool -category text
-CATEGORY  PRESET      MODEL                          RPM  RPD    TPM     PRIO  VERIFIED    NOTES
-text      groq        openai/gpt-oss-120b            30   1000   8000    10    2026-11-16  OpenAI's 120B open-weight flagship.
-text      groq        openai/gpt-oss-20b             30   1000   8000    15    2026-11-16  Smaller/faster GPT-OSS variant.
-text      groq        qwen/qwen3.8-27b               30   1000   8000    20    2026-11-16  Qwen 3.8 27B — strong multilingual + tool use.
-text      gemini      gemini-3.5-flash-lite          15   500    250000  25    2026-11-16  Best Gemini free chat model.
-text      gemini      gemini-3.1-flash-lite          15   500    250000  30    2026-11-16  Previous-gen Flash-Lite.
-text      gemini      gemini-3.8-flash               5    20     250000  35    2026-11-16  Newest Flash. Very tight free-tier RPD (20/day).
-text      gemini      gemini-3.6-flash               5    20     250000  40    2026-11-16  Computer-use support.
-text      gemini      gemini-3-flash                 5    20     250000  45    2026-11-16  Gemini 3 Flash (preview).
-text      gemini      gemini-2.5-flash-lite          10   20     250000  50    2026-11-16  Auto-routes to 3.5-flash-lite Dec 1 2026.
-text      gemini      gemini-2.5-flash               5    20     250000  55    2026-11-16  DEPRECATED — auto-routes to 3.5-flash-lite Dec 1.
-text      gemini      gemini-4-hydrogen              5    20     250000  60    2026-11-16  Gemini 4 Hydrogen (preview).
-text      gemma       gemma-4-31b-it                 30   14400  16000   65    2026-11-16  Gemma 4 31B. No system role, no JSON mode — handled.
-text      gemma       gemma-4-26b-it                 30   14400  16000   70    2026-11-16  Smaller Gemma 4.
-text      openrouter  meta-llama/llama-3.3-70b:free  20   50     —       75    2026-11-16  RPD rises to 1000 after any payment to OpenRouter.
-text      openrouter  google/gemma-3-27b-it:free     20   50     —       80    2026-11-16  Free Gemma via OpenRouter.
-text      zai         glm-4.7-flash                  —    —      —       55    2026-11-20  Free. 1 concurrent request, no token cap.
-text      zai         glm-4.5-flash                  —    —      —       78    2026-11-20  Free. Z.AI announced retirement.
-text      zai         glm-4.6v-flash                 —    —      —       82    2026-11-20  Free. Multimodal model, used for text.
-text      sambanova   Meta-Llama-3.1-8B-Instruct     20   —      —       90    2026-11-16  0 = unknown — airouter will discover from 429s.
-text      ollama      gemma3:4b                      —    —      —       95    2026-11-16  Local fallback. Requires `ollama serve`.
+$ airouter free-pool -category text      # shortened: the command also prints notes
+CATEGORY  PRESET      MODEL                                   RPM  RPD    TPM     PRIO  VERIFIED
+text      groq        openai/gpt-oss-120b                     30   1000   8000    10    2026-11-17
+text      groq        openai/gpt-oss-20b                      30   1000   8000    15    2026-11-17
+text      groq        qwen/qwen3.8-27b                        30   1000   8000    20    2026-11-17
+text      gemini      gemini-3.5-flash-lite                   15   500    250000  25    2026-11-17
+text      gemini      gemini-3.1-flash-lite                   15   500    250000  30    2026-11-17
+text      gemini      gemini-3.8-flash                        5    20     250000  35    2026-11-17
+text      gemini      gemini-3.6-flash                        5    20     250000  40    2026-11-17
+text      gemini      gemini-3-flash                          5    20     250000  45    2026-11-17
+text      gemini      gemini-2.5-flash-lite                   10   20     250000  50    2026-11-17
+text      gemini      gemini-2.5-flash                        5    20     250000  55    2026-11-17
+text      gemini      gemini-4-hydrogen                       5    20     250000  60    2026-11-17
+text      gemma       gemma-4-31b-it                          30   14400  16000   65    2026-11-17
+text      gemma       gemma-4-26b-a4b-it                      30   14400  16000   70    2026-11-17
+text      openrouter  meta-llama/llama-3.3-70b-instruct:free  20   50     —       75    2026-11-17
+text      openrouter  google/gemma-3-27b-it:free              20   50     —       80    2026-11-17
+text      zai         glm-4.7-flash                           —    —      —       55    2026-11-20
+text      zai         glm-4.5-flash                           —    —      —       78    2026-11-20
+text      zai         glm-4.6v-flash                          —    —      —       82    2026-11-20
+text      sambanova   Meta-Llama-3.1-8B-Instruct              20   —      —       90    2026-11-17
+text      ollama      gemma3:4b                               —    —      —       95    2026-11-17
 ```
 
-### TTS, STT and other categories (visible but not routed)
+### Speech, transcription and embedding models
 
 ```
-$ airouter free-pool -category tts,stt
-CATEGORY  PRESET      MODEL                            RPM  RPD  TPM    VERIFIED    NOTES
-tts       gemini-tts  gemini-3.8-flash-tts             3    10   10000  2026-11-16  Flagship Gemini TTS. 30 prebuilt voices.
-tts       gemini-tts  gemini-3.8-flash-lite-tts        3    10   10000  2026-11-16  Fast/cost-efficient Gemini TTS.
-tts       gemini-tts  gemini-3.1-flash-tts             3    10   10000  2026-11-16  Legacy Gemini TTS preview.
-tts       gemini-tts  gemini-2.5-flash-preview-tts     3    10   10000  2026-11-16  2.5 Flash TTS preview.
-tts       groq        canopylabs/orpheus-v1-english    10   100  1200   2026-11-16  Orpheus English TTS via Groq.
-tts       groq        canopylabs/orpheus-arabic-saudi  10   100  1200   2026-11-16  Orpheus Arabic (Saudi) TTS via Groq.
-stt       gemini-tts  gemini-3.5-transcribe            3    25   10000  2026-11-16  Gemini 3.5 Transcribe (low-latency STT).
-stt       groq        whisper-large-v3-turbo           20   —    2000   2026-11-16  Whisper Large v3 Turbo via Groq.
-stt       groq        whisper-large-v3                 20   —    2000   2026-11-16  Whisper Large v3 via Groq.
+$ airouter free-pool -category tts,stt,embed
+CATEGORY  PRESET      MODEL                            RPM  RPD   TPM    PRIO  VERIFIED
+embed     gemini      gemini-embedding-001             60   1000  30000  20    —
+tts       gemini-tts  gemini-3.8-flash-tts             3    10    10000  100   2026-11-17
+tts       gemini-tts  gemini-3.8-flash-lite-tts        3    10    10000  105   2026-11-17
+tts       gemini-tts  gemini-3.1-flash-tts             3    10    10000  110   2026-11-17
+tts       gemini-tts  gemini-2.5-flash-preview-tts     3    10    10000  115   2026-11-17
+tts       groq        canopylabs/orpheus-v1-english    10   100   1200   120   2026-11-17
+tts       groq        canopylabs/orpheus-arabic-saudi  10   100   1200   125   2026-11-17
+stt       groq        whisper-large-v3-turbo           20   —     2000   200   2026-11-17
+stt       groq        whisper-large-v3                 20   —     2000   205   2026-11-17
+stt       gemini-tts  gemini-3.5-transcribe            3    25    10000  210   2026-11-17
 ```
 
 Sources:
@@ -201,8 +203,8 @@ Sources:
 ```bash
 airouter bootstrap                           # default = text only (chat-capable models)
 airouter bootstrap -category text            # explicit text only
-airouter bootstrap -category tts,stt         # only TTS + STT (will not be routable today)
-airouter bootstrap -category all             # everything (visible but most won't work yet)
+airouter bootstrap -category tts,stt         # only speech models
+airouter bootstrap -category all             # everything
 airouter bootstrap -preset groq              # only Groq entries (respects the category filter)
 airouter bootstrap -overwrite                # update existing same-name entries in place
 ```
@@ -457,7 +459,7 @@ airouter me import my-models.json     |   airouter me export
 airouter me usage     |    airouter me update -name Alice -tz Asia/Karachi    |    airouter me rotate-key
 ```
 
-**CLI for the operator** (run on the server; on the server; `-tenant` limits every command to that user's models):
+**CLI for the operator** (run on the server; `-tenant` limits every command to that user's models):
 
 ```bash
 airouter bootstrap -tenant acme                       # free-pool models, keys taken from env and stored for acme
@@ -569,9 +571,6 @@ reports its own.
 
 ```bash
 go get github.com/mrmhthegreat/airouter/v2@latest
-# not published yet? in your project's go.mod:
-#   require github.com/mrmhthegreat/airouter v0.0.0
-#   replace github.com/mrmhthegreat/airouter => ../airouter
 ```
 
 ```go
@@ -653,11 +652,11 @@ pkg/router/           core router: provider selection, failover, error classific
 pkg/server/           HTTP handler: native + OpenAI-compatible API, embedded web UI (web/index.html)
 pkg/sqlopen/          opens SQLite (cgo or pure Go) with encrypted provider keys
 examples/             runnable examples: shell, Go, Python (chat, speak, transcribe, manage), JavaScript
-Dockerfile, .github/  container image and CI (tests on both SQLite drivers, cross-compiled releases)
+Dockerfile, .github/  container image and CI
+tools/docs/           builds docs/reference.html from docs/openapi.yaml
 ```
 
-Module path is `github.com/mrmhthegreat/airouter`. Publishing under another
-GitHub name? Run `make rename MODULE=github.com/yourname/airouter` once.
+Module path: `github.com/mrmhthegreat/airouter/v2`.
 
 ## Limits and honest notes
 
@@ -669,10 +668,15 @@ GitHub name? Run `make rename MODULE=github.com/yourname/airouter` once.
   days, re-check the provider's console.
 - Chat has no true streaming (buffered SSE only) and no tool calling yet.
   Audio-second counters (TTS/STT) reset on restart.
-- The tenant daily cap is counted in the providers' day buckets, so around
-  midnight it is approximate.
+- A tenant's daily cap is checked before each request, so requests already in
+  progress can take it slightly over.
 - Don't create extra accounts/projects to multiply a free quota — that breaks
   every provider's terms. Add more *models* or *providers* instead.
+
+## Contact
+
+Questions and bugs: [Discussions](https://github.com/mrmhthegreat/airouter/discussions) and [Issues](https://github.com/mrmhthegreat/airouter/issues).
+Anything else: [mrmhthegreat@gmail.com](mailto:mrmhthegreat@gmail.com). Report security problems privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 

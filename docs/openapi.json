@@ -4,6 +4,11 @@
   "title": "airouter API",
   "version": "1.6",
   "description": "airouter routes your prompt across many free-tier AI providers (Groq, Gemini, Gemma,\nOpenRouter, Z.AI, Mistral, SambaNova, Ollama, any OpenAI-compatible URL) and\nautomatically fails over when one hits a limit.\n\n**Authentication**\n- Tenant endpoints: `Authorization: Bearer air_...` (or header `X-API-Key: air_...`).\n- Admin endpoints: `Authorization: Bearer <AIROUTER_ADMIN_TOKEN>`.\n- The admin token also works on tenant endpoints; add `X-Tenant-ID: acme` (or `?tenant=acme`) to act as that tenant.\n\n**Two API styles on one server**\n- *Native* (`/v1/generate`, `/v1/speak`, `/v1/transcribe`) returns richer data (attempts, latency).\n- *OpenAI-compatible* (`/v1/chat/completions`, `/v1/models`, `/v1/audio/*`) works with any OpenAI SDK.\n",
+  "contact": {
+   "name": "airouter",
+   "url": "https://github.com/mrmhthegreat/airouter",
+   "email": "mrmhthegreat@gmail.com"
+  },
   "license": {
    "name": "MIT",
    "url": "https://github.com/mrmhthegreat/airouter/blob/main/LICENSE"
