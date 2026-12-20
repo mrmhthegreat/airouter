@@ -82,7 +82,7 @@ func (r *Router) ListVoices(ctx context.Context, tenantID string, o ListVoicesOp
 	}
 	provs := r.elProviders(ctx, t.ID, o.Provider, false)
 	if len(provs) == 0 {
-		return nil, errors.New("airouter: no ElevenLabs provider configured (provider add -preset elevenlabs -model eleven_multilingual_v2 -category tts)")
+		return nil, noProviders("no ElevenLabs provider configured (provider add -preset elevenlabs -model eleven_multilingual_v2 -category tts)")
 	}
 	recs, _ := r.store.ListVoices(ctx, "")
 	mine, shared := map[string]bool{}, map[string]bool{}
@@ -184,7 +184,7 @@ func (r *Router) CloneVoice(ctx context.Context, req types.CloneVoiceRequest) (*
 		if ownOnly {
 			return nil, types.ErrVoiceCloneNotAllowed
 		}
-		return nil, errors.New("airouter: no ElevenLabs provider configured")
+		return nil, noProviders("no ElevenLabs provider configured")
 	}
 	c := provs[0]
 	smp := make([]elevenlabs.Sample, len(req.Samples))

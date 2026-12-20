@@ -170,8 +170,7 @@ func main() {
 		fmt.Fprintf(w, `{"status":"ok","app":"embedded_full"}`)
 	})
 
-	// (custom) one route that uses the Client in-process — same as /api/chat
-	// in the emotion project
+	// (custom) one route that uses the Client in-process
 	mux.HandleFunc("POST /ask", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Prompt string `json:"prompt"`

@@ -1,12 +1,12 @@
 """Rebuilds docs/reference.html and docs/openapi.json from docs/openapi.yaml.
 
-Run from anywhere:  python3 docs/tools/build_docs.py     (needs: pip install pyyaml)
+Run from anywhere:  python3 tools/docs/build_docs.py     (needs: pip install pyyaml)
 The landing page (docs/index.html) is hand-written and is not touched by this script.
 Edit the endpoints in openapi.yaml; edit the CLI list (the `cli` list below) when commands change.
 """
 import json, pathlib, yaml
 HERE = pathlib.Path(__file__).resolve().parent
-DOCS = HERE.parent
+DOCS = HERE.parent.parent / 'docs'
 spec = yaml.safe_load((DOCS / 'openapi.yaml').read_text(encoding='utf-8'))
 (DOCS / 'openapi.json').write_text(json.dumps(spec, indent=1, ensure_ascii=False), encoding='utf-8')
 G='-db FILE'
@@ -30,7 +30,7 @@ cli=[
   ['-category C','text','`text`, `tts`, `stt`, `embed`, a comma list, or `all`.'],['-preset NAME','all','Only this preset (e.g. `groq`).'],['-overwrite','false','Update existing same-name entries.'],['-store-keys','false','Copy keys from env vars into the encrypted DB.'],['-tenant ID','','Import as private to this tenant.']],
   examples='airouter bootstrap\nairouter bootstrap -category text,tts,stt\nairouter bootstrap -preset groq -overwrite'),
  dict(name='provider',desc='Manage models: add, list, rm, enable, disable, reset, set-key, limits, import',usage='airouter provider add|list|rm|enable|disable|reset|set-key|limits|import [flags]',flags=[
-  ['add -preset P -model M','','`-model` is required (exact id from the provider console). Other flags: `-name -kind -base-url -key-env -key -key-stdin -tenant -tz -category -priority -rpm -rpd -tpm -ash -asd -workers -used-today -no-json-mode -no-system-role`.'],['list [-tenant ID]','','Live table of every model and its state.'],['rm ID','','Delete.'],['enable ID / disable ID','','Turn on / off.'],['reset ID','','Lift a pause (after fixing a key or model id).'],['set-key ID [-key K]','','Replace the key (asks if omitted).'],['limits ID [-rpm -rpd -tpm -workers -priority]','','Change limits of a tenant-owned model.'],['caps ID [vision,pdf|auto|none]','','Show or set what a model takes besides text (images, PDFs, audio).'],['discover ID | discover -all [-force]','','Ask the provider what the model can take (Ollama and OpenRouter can answer).'],['import [-tenant ID] FILE.json','','Import `{"providers":[...]}`.']],
+  ['add -preset P -model M','','`-model` is required (exact id from the provider console). Other flags: `-name -kind -base-url -key-env -key -key-stdin -tenant -tz -category -priority -rpm -rpd -tpm -ash -asd -workers -used-today -no-json-mode -no-system-role`.'],['list [-tenant ID]','','Live table of every model and its state.'],['rm ID','','Delete.'],['enable ID / disable ID','','Turn on / off.'],['reset ID','','Lift a pause (after fixing a key or model id).'],['set-key ID [-key K]','','Replace the key (asks if omitted).'],['limits ID [-rpm -rpd -tpm -workers -priority]','','Change limits of a model.'],['caps ID [vision,pdf|auto|none]','','Show or set what a model takes besides text (images, PDFs, audio).'],['discover ID | discover -all [-force]','','Ask the provider what the model can take (Ollama and OpenRouter can answer).'],['import [-tenant ID] FILE.json','','Import `{"providers":[...]}` or a bare list. Importing the same model again updates it and keeps its key.']],
   examples='airouter provider add -preset groq -model openai/gpt-oss-120b -rpm 30 -rpd 1000 -tpm 8000 -priority 10\necho "$GROQ_API_KEY" | airouter provider add -preset groq -model openai/gpt-oss-20b -key-stdin\nairouter provider add -preset ollama -model llama3:8b -priority 90\nairouter provider list\nairouter provider reset 3'),
  dict(name='tenant',desc='Create and manage tenants (users/apps)',usage='airouter tenant add NAME [-limit N] [-pool-only] [-tz ZONE]\nairouter tenant cap NAME [-limit N] [-pool-only[=false]] [-disable | -enable]\nairouter tenant list\nairouter tenant rotate NAME',flags=[['-limit N','0','Daily request cap (0 = unlimited).'],['-pool-only','false','The cap counts ONLY shared-pool answers; the tenant\'s own keys are free and keep working after the cap. `-pool-only=false` turns it off.'],['-disable / -enable','','(cap) turn the tenant off or on.'],['-tz ZONE','UTC','Tenant timezone.']],examples='airouter tenant add acme -limit 2000 -pool-only   # prints the key ONCE\nairouter tenant cap acme -limit 500           # change later; other settings stay'),
  dict(name='usage',desc='Usage per provider',usage='airouter usage [-tenant ID] [-day YYYY-MM-DD]',flags=[['-tenant ID','default',''],['-day DATE','today','Historical day.']]),

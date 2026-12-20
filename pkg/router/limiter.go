@@ -13,6 +13,7 @@ import (
 type requestHit struct {
 	at     time.Time
 	tokens int
+	done   bool // the response is in, so tokens is final
 }
 
 // audioHit is one TTS/STT request recorded in the rolling 1-hour window used
@@ -200,20 +201,28 @@ func (r *Router) acquire(ctx context.Context, p types.ProviderConfig, st *provid
 	}
 	st.inflight++
 	st.requestsToday++
-	st.hits = append(st.hits, requestHit{now, est})
+	st.hits = append(st.hits, requestHit{at: now, tokens: est})
 	return true, 0, false, ""
 }
 
 // release frees the slot and books the real token usage once the response is in.
-// Call with tokens=0 for TTS/STT (no text tokens to record).
-func (st *providerState) release(tokens int) {
+// at is the time acquire was called with: it finds this request's own entry in the
+// window, so requests that finish out of order do not overwrite each other's count.
+// Call with tokens=0 when the usage is unknown (the estimate then stays).
+func (st *providerState) release(at time.Time, tokens int) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	st.inflight--
-	if tokens > 0 {
-		if n := len(st.hits); n > 0 {
-			st.hits[n-1].tokens = tokens
+	for i := range st.hits {
+		if h := &st.hits[i]; !h.done && h.at.Equal(at) {
+			h.done = true
+			if tokens > 0 {
+				h.tokens = tokens
+			}
+			break
 		}
+	}
+	if tokens > 0 {
 		st.tokensToday += tokens
 		if st.avgTokens == 0 {
 			st.avgTokens = tokens

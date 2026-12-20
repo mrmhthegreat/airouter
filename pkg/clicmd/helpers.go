@@ -131,7 +131,7 @@ func StdoutIsTerminal() bool {
 	if err != nil {
 		return false
 	}
-	return fi.Mode().Type() == fs.ModeCharDevice
+	return fi.Mode()&fs.ModeCharDevice != 0 // Type() also has ModeDevice set, so == never matched
 }
 
 // JoinSpace joins args with single spaces — kept as a helper for the speak subcommand.

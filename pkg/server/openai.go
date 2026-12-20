@@ -542,9 +542,9 @@ func WithCORS(next http.Handler, origins string) http.Handler {
 				w.Header().Set("Access-Control-Allow-Origin", o)
 				w.Header().Add("Vary", "Origin")
 			}
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-API-Key, X-Tenant-ID")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-			w.Header().Set("Access-Control-Expose-Headers", "X-AIRouter-Provider, X-AIRouter-Model, Retry-After")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-API-Key, X-Tenant-ID, X-Conversation-ID, X-AIRouter-No-History")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Expose-Headers", "X-AIRouter-Provider, X-AIRouter-Model, X-AIRouter-ID, X-AIRouter-Voice, Retry-After")
 		}
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)

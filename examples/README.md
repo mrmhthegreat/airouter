@@ -52,7 +52,7 @@ recipe.
 |------|------|
 | End-to-end bash walk-through (server + tenant + ask + curl) | [cli-quickstart.sh](cli-quickstart.sh) |
 | curl recipes for every HTTP endpoint | [http-client.sh](http-client.sh) |
-| The full CLI subcommand reference | [../CLICMD_REFACTOR.md](../CLICMD_REFACTOR.md) or `airouter --help` |
+| The full CLI subcommand reference | [../docs/CLI.md](../docs/CLI.md) or `airouter --help` |
 
 ---
 
@@ -264,8 +264,6 @@ AIROUTER_KEY=$(cat ../.airouter-key) bash http-client.sh
 
 - Project README: [../README.md](../README.md) — endpoint reference,
   configuration, CLI flags, the tenant-first model.
-- The clicmd refactor: [../CLICMD_REFACTOR.md](../CLICMD_REFACTOR.md) — what
-  changed in this version of airouter and why.
 - Provider catalog: [../pkg/preset/preset.go](../pkg/preset/preset.go) —
   connection defaults and the curated free-tier model list.
 - The `/v1/me/*` server code: [../pkg/server/me.go](../pkg/server/me.go).

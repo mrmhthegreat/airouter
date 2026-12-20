@@ -61,9 +61,9 @@ func (r *Router) TenantOverview(ctx context.Context, tenantID string) (*TenantOv
 	}
 
 	loc := locFor(t.TZ)
-	day := now.In(loc).Format("2006-01-02")
-	total, _ := r.store.TenantDayUsage(ctx, tenantID, day)
-	pool, _ := r.store.TenantPoolDayUsage(ctx, tenantID, day)
+	day := tenantDay(t, now)
+	total, _ := r.capUsed(ctx, tenantID, day, false)
+	pool, _ := r.capUsed(ctx, tenantID, day, true)
 	// Requests the tenant's OWN models served successfully today, from the per-model
 	// usage rows (the stored totals include failed attempts, the pool count does not).
 	ownNames := map[string]bool{}

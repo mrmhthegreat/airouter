@@ -26,6 +26,10 @@ info:
     - *OpenAI-compatible* (`/v1/chat/completions`, `/v1/models`, `/v1/audio/*`) works with any OpenAI SDK.
 
     '
+  contact:
+    name: airouter
+    url: https://github.com/mrmhthegreat/airouter
+    email: mrmhthegreat@gmail.com
   license:
     name: MIT
     url: https://github.com/mrmhthegreat/airouter/blob/main/LICENSE

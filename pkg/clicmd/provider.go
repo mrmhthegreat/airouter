@@ -1,6 +1,7 @@
 package clicmd
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -32,7 +33,7 @@ import (
 //	["reset", "<id>"]                            → ClearPause (lift cooldown / daily-limit pause)
 //	["set-key", "<id>", "-key", "gsk_..."]       → SetProviderKey (stored encrypted)
 //	["set-key", "<id>", "-key-stdin"]            → same, key from stdin
-//	["limits", "<id>", "-rpm", "30", "-rpd", "1000", ...]  → UpdateTenantLimits (tenant-scoped)
+//	["limits", "<id>", "-rpm", "30", "-rpd", "1000", ...]  → UpdateTenantLimits / UpdateProviderLimits
 //	["import", "providers.json"]                 → ImportTenantProviders (-tenant) or save each (admin)
 //	["caps", "<id>", "vision,pdf"]               → set what the model takes besides text (or: auto, none)
 //	["discover", "<id>"] / ["discover", "-all"]  → ask Ollama / OpenRouter what a model can take
@@ -61,6 +62,7 @@ func Provider(args []string) error {
 	}
 	if sub == "set-key" {
 		fs.StringVar(&setKeyFlag, "key", "", "the new API key (omit to be asked)")
+		fs.BoolVar(&keyStdin, "key-stdin", false, "read the new key from stdin (the default when -key is not given)")
 	}
 	if sub == "add" {
 		fs.StringVar(&p.Preset, "preset", "", "preset: "+strings.Join(preset.Names(), ", "))
@@ -199,10 +201,12 @@ func Provider(args []string) error {
 				}
 			}
 		}
-		if owner == "" {
-			return errors.New("that model is shared; edit it with `provider import` or the admin API")
+		if owner == "" { // a shared model (or an unknown id, which is reported as not found)
+			err = r.UpdateProviderLimits(ctx, id, l)
+		} else {
+			err = r.UpdateTenantLimits(ctx, owner, id, l)
 		}
-		if err := r.UpdateTenantLimits(ctx, owner, id, l); err != nil {
+		if err != nil {
 			return err
 		}
 		fmt.Printf("limits updated for provider #%d\n", id)
@@ -295,8 +299,16 @@ func Provider(args []string) error {
 		var f struct {
 			Providers []types.ProviderConfig `json:"providers"`
 		}
-		if err := json.Unmarshal(raw, &f); err != nil {
-			return err
+		if t := bytes.TrimSpace(raw); len(t) > 0 && t[0] == '[' { // a bare list works too
+			err = json.Unmarshal(t, &f.Providers)
+		} else {
+			err = json.Unmarshal(raw, &f)
+		}
+		if err != nil {
+			return fmt.Errorf("%s: %w", fs.Arg(0), err)
+		}
+		if len(f.Providers) == 0 {
+			return fmt.Errorf(`%s has no providers: expected {"providers":[ ... ]} or a list`, fs.Arg(0))
 		}
 		if tenantFlag != "" {
 			added, failed := r.ImportTenantProviders(ctx, tenantFlag, f.Providers)
@@ -313,9 +325,15 @@ func Provider(args []string) error {
 			if q.Priority == 0 {
 				q.Priority = (i + 1) * 10
 			}
+			if q.Name == "" && q.Preset != "" {
+				q.Name = q.Preset + "-" + q.Model // the name SaveProvider would give it, needed to find it below
+			}
 			for _, e := range existing {
 				if e.Name == q.Name && e.TenantID == q.TenantID {
 					q.ID = e.ID
+					if q.APIKey == "" && q.APIKeyEnv == "" { // an export has no keys: keep the stored one
+						q.APIKey, q.APIKeyEnv = e.APIKey, e.APIKeyEnv
+					}
 				}
 			}
 			if err := r.SaveProvider(ctx, &q); err != nil {

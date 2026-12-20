@@ -3,7 +3,6 @@
 #   2. publishes a GitHub Release with generated notes + checksums.txt
 #   3. attests build provenance for the archives (verify: gh attestation verify)
 #   4. pushes a multi-arch Docker image to ghcr.io/<owner>/airouter
-# See docs/RELEASING.md for the full checklist.
 name: Release
 
 on:

@@ -222,7 +222,11 @@ func (s *apiServer) meCatalog(w http.ResponseWriter, r *http.Request, t *types.T
 	}
 	models, provs := []catalogModel{}, []catalogProvider{}
 	seen := map[string]bool{}
+	only := r.URL.Query().Get("preset") // "" = every provider
 	for _, m := range preset.FreePool {
+		if only != "" && m.Preset != only {
+			continue
+		}
 		def := preset.Definitions[m.Preset]
 		url := strings.TrimRight(def.BaseURL, "/")
 		if def.Kind == "ollama" {

@@ -31,7 +31,7 @@ import OpenAI from "openai";
 //
 // AIROUTER_URL  — where your airouter server is running. The standalone
 //                 `airouter serve` defaults to :8080. If you've mounted
-//                 airouter inside another server (like the emotion project),
+//                 airouter inside another server (see examples/embedded_full),
 //                 point this at the prefix you mounted it under, e.g.
 //                 http://localhost:8000/airouter  (note: no /v1 here — the
 //                 SDK appends /chat/completions to baseURL itself).

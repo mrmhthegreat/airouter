@@ -9,6 +9,8 @@ instead of opening a public issue.
 <https://github.com/mrmhthegreat/airouter/security/advisories/new>
 (Security tab → *Report a vulnerability*). Only the maintainers can see it.
 
+**By email:** [mrmhthegreat@gmail.com](mailto:mrmhthegreat@gmail.com), if you cannot use GitHub for this.
+
 Please include:
 
 1. A description of the issue and its impact

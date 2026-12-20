@@ -94,7 +94,7 @@ Re-running is safe — it deletes the model it adds.
 
 ## What to read next
 
-- [../README.md](../README.md) — the airouter project README
-- [../CLICMD_REFACTOR.md](../CLICMD_REFACTOR.md) — the clicmd package reference
+- [../../README.md](../../README.md) — the airouter project README
+- [../../docs/CLI.md](../../docs/CLI.md) — every CLI command and flag
 - `airouter free-pool -category text|tts|stt` — full model catalog
 - `airouter me catalog` — what YOU can pick from

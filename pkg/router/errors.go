@@ -3,6 +3,7 @@ package router
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"strconv"
@@ -46,6 +47,9 @@ const (
 	defaultRateWindow = 30 * time.Second // 429 with no Retry-After hint
 )
 
+// noProviders is ErrNoProviders (HTTP 503) with advice about what to set up.
+func noProviders(hint string) error { return fmt.Errorf("%w: %s", types.ErrNoProviders, hint) }
+
 // allFailed builds the right error once every candidate has failed: if every
 // attempt was rejected as a bad request, that is the caller's fault (HTTP 400),
 // not a provider outage (HTTP 502).
@@ -71,6 +75,7 @@ func (r *Router) observe(ctx context.Context, c *candidate, h http.Header, now t
 	if h == nil {
 		return
 	}
+	ctx = context.WithoutCancel(ctx) // what the provider reported holds even if the caller hung up
 	ri, ok := parseRateHeaders(h, now, c.cfg.BaseURL)
 	if !ok {
 		return
