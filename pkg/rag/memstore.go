@@ -46,6 +46,7 @@ func (m *MemoryStore) GetKB(_ context.Context, tenant, id string) (*KB, error) {
 	}
 	c := *kb
 	c.Docs, c.Chunks = len(m.docs[key(tenant, id)]), len(m.chunks[key(tenant, id)])
+	c.KeywordOnly = c.Chunks > 0 && c.Model == ""
 	return &c, nil
 }
 
@@ -57,6 +58,7 @@ func (m *MemoryStore) ListKBs(_ context.Context, tenant string) ([]KB, error) {
 		if kb.TenantID == tenant {
 			c := *kb
 			c.Docs, c.Chunks = len(m.docs[k]), len(m.chunks[k])
+			c.KeywordOnly = c.Chunks > 0 && c.Model == ""
 			out = append(out, c)
 		}
 	}

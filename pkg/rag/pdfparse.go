@@ -648,7 +648,7 @@ func ascii85(b []byte) []byte {
 			v = v*85 + uint32(g[i])
 		}
 		for i := 0; i < k-1; i++ {
-			out = append(out, byte((v>>(24-8*uint(i)))&0xFF))
+			out = append(out, byte((v>>(24-8*uint(i)))&0xFF)) // #nosec G115 -- i is 0 to 3
 		}
 	}
 	for i := 0; i < len(b); i++ {

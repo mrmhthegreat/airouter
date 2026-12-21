@@ -34,10 +34,10 @@ func buildIndex(kb KB, chunks []Chunk, rev int64) *index {
 			tf[t]++
 			n++
 		}
-		ix.dl[i] = int32(n)
+		ix.dl[i] = int32(n) // #nosec G115 -- words in one chunk; a chunk is a few hundred tokens
 		total += n
 		for t, f := range tf {
-			ix.post[t] = append(ix.post[t], posting{int32(i), f})
+			ix.post[t] = append(ix.post[t], posting{int32(i), f}) // #nosec G115 -- i is below the limit of 100,000 chunks
 		}
 	}
 	if len(chunks) > 0 {

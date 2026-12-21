@@ -94,8 +94,11 @@ Rules:
 
 var citeRE = regexp.MustCompile(`\[(\d{1,3})\]`)
 
+// sourceEscaper keeps document text from closing (or opening) the tags it is wrapped in.
+var sourceEscaper = strings.NewReplacer("</source", "<\\/source", "<source", "<\\source", "</passage", "<\\/passage", "<passage", "<\\passage")
+
 func escapeSource(s string) string {
-	return strings.ReplaceAll(strings.ReplaceAll(s, "</source", "<\\/source"), "<source", "<\\source")
+	return sourceEscaper.Replace(s)
 }
 
 func attr(s string) string {

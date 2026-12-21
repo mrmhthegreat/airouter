@@ -6,6 +6,7 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
@@ -56,6 +57,15 @@ func WithEncryption(inner Store, secret []byte) (*EncryptedStore, error) {
 		return nil, err
 	}
 	return &EncryptedStore{Store: inner, aead: aead}, nil
+}
+
+// DB returns the database handle of the wrapped store, so other packages (pkg/rag) can keep
+// their own tables in the same file. It is nil when that store is not backed by SQL.
+func (e *EncryptedStore) DB() *sql.DB {
+	if s, ok := e.Store.(interface{ DB() *sql.DB }); ok {
+		return s.DB()
+	}
+	return nil
 }
 
 func (e *EncryptedStore) seal(plain string) (string, error) {

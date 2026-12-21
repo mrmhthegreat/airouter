@@ -117,6 +117,9 @@ type KB struct {
 	// Backend names the external vector database that holds this knowledge base's
 	// vectors ("qdrant"), or is empty when they are stored locally next to the text.
 	Backend string `json:"vector_backend,omitempty"`
+	// KeywordOnly is true when it has documents but no vectors: they were added while no
+	// embedding provider was set up. Reindex adds the vectors.
+	KeywordOnly bool `json:"keyword_only,omitempty"`
 }
 
 // Doc is one ingested file.

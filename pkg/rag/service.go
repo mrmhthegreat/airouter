@@ -40,11 +40,13 @@ type Service struct {
 // database when the router uses one, in memory otherwise.
 func New(r *router.Router) (*Service, error) {
 	if sq, ok := r.Store().(interface{ DB() *sql.DB }); ok {
-		st, err := NewSQLStore(sq.DB())
-		if err != nil {
-			return nil, err
+		if db := sq.DB(); db != nil {
+			st, err := NewSQLStore(db)
+			if err != nil {
+				return nil, err
+			}
+			return NewWithStore(r, st), nil
 		}
-		return NewWithStore(r, st), nil
 	}
 	return NewWithStore(r, NewMemoryStore()), nil
 }
@@ -245,7 +247,7 @@ var embedMaxWait = 30 * time.Second
 // provider that says when it will be back is waited for, if that is soon enough;
 // anything else gets the short back-off.
 func retryWait(err error, backoff time.Duration) (time.Duration, bool) {
-	if errors.Is(err, ErrModelChanged) || errors.Is(err, types.ErrBadRequest) {
+	if errors.Is(err, ErrModelChanged) || errors.Is(err, types.ErrBadRequest) || noEmbedProvider(err) {
 		return 0, false
 	}
 	var ex *types.ExhaustedError
@@ -256,6 +258,39 @@ func retryWait(err error, backoff time.Duration) (time.Duration, bool) {
 		return ex.RetryAfter + 100*time.Millisecond, true
 	}
 	return backoff, true
+}
+
+// Notes for knowledge bases without vectors.
+const (
+	noteKeywordOnly = "no embedding provider is set up, so this file can only be found by its words. " +
+		"Add one (category embed) and run reindex to search by meaning too"
+	noteStillKeyword = "this knowledge base was started without an embedding provider and searches by words only; " +
+		"run reindex to search by meaning too"
+)
+
+// noEmbedProvider reports whether embedding failed because no provider is set up for it
+// (rather than being busy or broken).
+func noEmbedProvider(err error) bool {
+	if errors.Is(err, types.ErrNoProviders) {
+		return true
+	}
+	var ex *types.ExhaustedError
+	if !errors.As(err, &ex) || len(ex.Reasons) == 0 {
+		return false
+	}
+	for _, why := range ex.Reasons {
+		if !strings.HasPrefix(why, "no API key") {
+			return false
+		}
+	}
+	return true
+}
+
+func joinNotes(a, b string) string {
+	if a == "" {
+		return b
+	}
+	return a + "; " + b
 }
 
 // truncRunes cuts s to at most n bytes without splitting a UTF-8 character.
@@ -357,7 +392,8 @@ type IngestOptions struct {
 }
 
 // Ingest parses, chunks, embeds and stores one file. The same bytes added twice are
-// skipped; a file with the same name and new content replaces the old one.
+// skipped; a file with the same name and new content replaces the old one. Without any
+// embedding provider the file is stored for keyword search (see KB.KeywordOnly).
 func (s *Service) Ingest(ctx context.Context, tenant, kbid, name string, data []byte) (*IngestResult, error) {
 	return s.IngestWith(ctx, tenant, kbid, name, data, IngestOptions{})
 }
@@ -479,14 +515,20 @@ func (s *Service) IngestWith(ctx context.Context, tenant, kbid, name string, dat
 		texts[i] = embedText(p.Section, p.Text)
 	}
 	emb := s.embedderFor(tenant, kb)
-	vecs, err := emb.embed(ctx, texts)
-	if err != nil {
-		return nil, err
+	var vecs [][]float32
+	if kb.KeywordOnly { // stays that way until reindex, so that all its files are searched alike
+		note = joinNotes(note, noteStillKeyword)
+	} else if vecs, err = emb.embed(ctx, texts); err != nil {
+		if kb.Model != "" || kb.Provider != "" || !noEmbedProvider(err) {
+			return nil, err
+		}
+		vecs, note = nil, joinNotes(note, noteKeywordOnly)
 	}
+	external := be != nil && vecs != nil
 	chunks := make([]Chunk, len(pieces))
 	for i, p := range pieces {
 		chunks[i] = Chunk{Ord: i, Text: p.Text, Page: p.Page, Section: p.Section, Tokens: p.Tokens}
-		if be == nil {
+		if be == nil && vecs != nil {
 			chunks[i].Vec = vecs[i]
 		}
 	}
@@ -499,13 +541,13 @@ func (s *Service) IngestWith(ctx context.Context, tenant, kbid, name string, dat
 	// With an external vector database the earlier copy of a file stays until the new
 	// one is fully stored there, so a failure leaves the old copy as it was.
 	sqlReplace := replace
-	if be != nil {
+	if external {
 		sqlReplace = ""
 	}
 	if err := s.st.AddDoc(ctx, tenant, kbid, doc, chunks, sqlReplace); err != nil {
 		return nil, err
 	}
-	if be != nil {
+	if external {
 		pts := make([]VectorPoint, len(chunks))
 		for i, c := range chunks {
 			pts[i] = VectorPoint{ID: c.ID, DocID: doc.ID, Meta: meta, Vec: vecs[i]}
@@ -527,7 +569,7 @@ func (s *Service) IngestWith(ctx context.Context, tenant, kbid, name string, dat
 }
 
 // Reindex re-embeds every chunk, to move a knowledge base to another embedding
-// provider or model. Search keeps using the old vectors until it is finished.
+// provider or model, or to give one that was started without an embedding provider its vectors. Search keeps using the old vectors until it is finished.
 func (s *Service) Reindex(ctx context.Context, tenant, kbid, provider string) (*KB, error) {
 	defer s.lock(tenant, kbid)()
 	kb, err := s.st.GetKB(ctx, tenant, kbid)
@@ -674,7 +716,13 @@ func (s *Service) Search(ctx context.Context, tenant string, req SearchRequest) 
 		pool = 20
 	}
 	var vec, kw []scored
-	if mode != "keyword" {
+	switch {
+	case mode == "keyword":
+	case ix.kb.Model == "" && mode == "vector":
+		return nil, fmt.Errorf("%w: this knowledge base has no vectors: set up an embedding provider and run reindex, or search with mode keyword", ErrBadInput)
+	case ix.kb.Model == "":
+		res.Mode, res.Degraded = "keyword", noteStillKeyword
+	default:
 		emb := &embedder{s: s, tenant: tenant, provider: ix.kb.Provider, model: ix.kb.Model, dims: ix.kb.Dims}
 		qv, err := emb.embed(ctx, []string{q})
 		if err == nil {
