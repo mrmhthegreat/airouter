@@ -17,8 +17,9 @@ airouter knowledge add office-docs manual.pdf policy.docx faq.md
 airouter knowledge ask office-docs "How many days of annual leave do I get?"
 ```
 
-You need one embedding provider (category `embed`, for example Gemini, Mistral, Ollama
-`nomic-embed-text`) and one chat provider. See [EMBEDDING.md](EMBEDDING.md).
+You need one chat provider. An embedding provider (category `embed`, for example Gemini, Mistral, Ollama
+`nomic-embed-text`) makes search work by meaning as well as by words; without one, see
+[No embedding provider](#no-embedding-provider).
 
 Over HTTP (a tenant key, or the operator token with `X-Tenant-ID`):
 
@@ -143,6 +144,28 @@ you name and then switches the pin.
 ```bash
 airouter knowledge reindex office-docs -embed-provider gemini-embed
 ```
+
+## No embedding provider
+
+Not every pool has an embedding model, so a knowledge base works without one. When none is set up (none
+at all, or none with an API key) files are stored without vectors and found by their words (BM25). Upload,
+search, ask, citations, `verify`, filters, reranking and voice all work. What is missing is search by
+meaning: "holiday" does not find "annual leave".
+
+It is never silent. The upload result has a `note`, the knowledge base has `keyword_only: true`, each
+search says so in `degraded`, and `mode: "vector"` answers 400. Tips: ask with the words the document uses,
+or set `rerank: true` so that a chat model orders the matches.
+
+When you add an embedding provider later, run **reindex** once. Until then the knowledge base stays on
+keyword search, also for new files, so that all of its files are searched the same way.
+
+```bash
+airouter bootstrap -category embed             # for example with GEMINI_API_KEY set
+airouter knowledge reindex office-docs
+```
+
+This applies only when no embedding provider is set up. One that is busy, paused or failing is an error on
+upload (try again later), and so is a provider you named yourself with `embed_provider`.
 
 ## Search
 

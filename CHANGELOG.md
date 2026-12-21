@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-22
+
+### Added
+- Knowledge bases work without an embedding provider: files are found by their words, `keyword_only` and a note say so, and
+  `reindex` adds search by meaning once a provider is set up. See [docs/RAG.md](docs/RAG.md#no-embedding-provider).
+- Web UI: answers are shown with headings, lists, tables and code blocks with a copy button; chat settings are folded away;
+  keys are masked with Show and Copy; a Knowledge snippet under Connect your app; layout fixes on phones.
+- Examples for knowledge bases in Go, Python and JavaScript.
+
 ### Security
 - `GET /v1/usage` showed tenants the last characters of the operator's provider keys and the upstream address of shared
   models. Both are now left out unless the admin token is used.
@@ -15,6 +24,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - A request whose caller hung up was not counted toward usage or the tenant's cap.
 
 ### Fixed
+- Knowledge bases were kept only in memory by the CLI and the server whenever provider keys were encrypted (the default), so
+  `airouter knowledge add` could not find the knowledge base the command before it had created, and a server restart lost
+  everything. They are now saved in the database. Add files again that you uploaded to an earlier version.
+- Text in a document could close the tag around a passage in the reranking prompt.
+- The image snippet under Connect your app sent a file the API does not accept.
 - Gemini transcription called addresses that do not exist (`/v1beta/upload/v1beta/...`) with the built-in preset, and the
   resulting 404 paused the model for 24 hours.
 - Speech and transcription models with a small token limit (Groq Orpheus, Whisper) were held to about one request a minute.

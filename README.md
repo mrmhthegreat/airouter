@@ -54,6 +54,8 @@ fails over to the next one before your code even notices.
 - **Curated free-pool catalog** with four categories: `text` (20 models),
   `tts` (6), `stt` (3) and `embed` (1). One `bootstrap` command seeds whichever
   categories you want.
+- **Knowledge bases (RAG):** add PDFs, Word files, web pages or text and get answers that cite them. Works with a
+  chat model alone; an embedding model adds search by meaning. Guide: [docs/RAG.md](docs/RAG.md).
 - **Same shape, three faces:** the CLI, the HTTP server, and the Go library
   all expose the same Request/Response types.
 

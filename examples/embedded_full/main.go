@@ -181,10 +181,10 @@ func main() {
 		}
 		resp, err := c.Generate(r.Context(), types.Request{Prompt: in.Prompt})
 		if err != nil {
-			http.Error(w, fmt.Sprintf(`{"detail":%q}`, err.Error()), 503)
+			http.Error(w, fmt.Sprintf(`{"detail":%q}`, err.Error()), http.StatusServiceUnavailable)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]any{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"text": resp.Text, "provider": resp.Provider, "model": resp.Model,
 		})
 	})

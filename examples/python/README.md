@@ -12,6 +12,7 @@ guides, not just recipes.
 | [speak.py](speak.py) | Text → audio: voices, formats (wav/mp3/pcm), language hints, provider pinning | `requests` |
 | [transcribe.py](transcribe.py) | Audio → text: language hints, spelling/style prompts, provider pinning | `requests` |
 | [manage.py](manage.py) | Tenant self-service: 13-step walkthrough (whoami, list, add, pick, limits, set-key, toggle, import/export, usage, profile, rotate-key) | `requests` |
+| [knowledge.py](knowledge.py) | Knowledge base: add files, ask questions, print the sources, stream the answer | `requests` |
 
 ## Setup (one time)
 
@@ -88,6 +89,14 @@ A 13-step tenant self-service walkthrough:
 13. Cleanup
 
 Re-running is safe — it deletes the model it adds.
+
+### knowledge.py
+
+- Create a knowledge base, add a file (PDF, Word, HTML, Markdown, text) or plain text
+- Ask a question; print the answer and the sources it cites
+- `verify`: the server checks that every number in the answer is in its sources
+- The same answer streamed word by word
+- Works without an embedding provider (search by words)
 
 ## What to read next
 

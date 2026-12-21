@@ -7,7 +7,7 @@ instead of opening a public issue.
 
 **Preferred:** use GitHub's private vulnerability reporting —
 <https://github.com/mrmhthegreat/airouter/security/advisories/new>
-(Security tab → *Report a vulnerability*). Only the maintainers can see it.
+(Security tab → *Report a vulnerability*). Only the project owner can see it.
 
 **By email:** [mrmhthegreat@gmail.com](mailto:mrmhthegreat@gmail.com), if you cannot use GitHub for this.
 
