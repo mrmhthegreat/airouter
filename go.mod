@@ -3,8 +3,8 @@ module github.com/mrmhthegreat/airouter/v2
 go 1.26.12
 
 require (
-	github.com/mattn/go-sqlite3 v1.14.53
-	modernc.org/sqlite v1.63.0
+	github.com/mattn/go-sqlite3 v1.14.55
+	modernc.org/sqlite v1.64.0
 )
 
 require (
