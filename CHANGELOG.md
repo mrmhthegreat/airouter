@@ -35,6 +35,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - With several requests in progress on one model, token counts were written to the wrong request, so the per-minute token
   limit was enforced too early or too late.
 - Replacing a key (`provider set-key`, `POST /v1/providers/{id}/key`) had no effect while the old environment variable was set.
+- GPT-6 models refused requests with a `temperature`; it is no longer sent to them, as with OpenAI's other reasoning models.
 - `Retry-After` sent as a date is now followed for speech, transcription, embeddings and Gemini attachments too.
 - `POST /v1/transcribe` cut recordings over 32 MB short and transcribed only the first part; it now answers `413`.
 - Speech, transcription and embedding requests with no model set up answer `503` instead of `500`; a tenant with an unknown

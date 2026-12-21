@@ -233,14 +233,14 @@ func extractJSON(s string) (json.RawMessage, bool) {
 // isOpenAI reports whether the provider is OpenAI's own API.
 func isOpenAI(p types.ProviderConfig) bool { return strings.Contains(p.BaseURL, "api.openai.com") }
 
-// openAIFixedTemperature: OpenAI's reasoning models (o1, o3, o4, gpt-5 families)
+// openAIFixedTemperature: OpenAI's reasoning models (o1, o3, o4, gpt-5 and gpt-6 families)
 // only accept the default temperature and answer HTTP 400 when one is sent.
 func openAIFixedTemperature(p types.ProviderConfig) bool {
 	if !isOpenAI(p) {
 		return false
 	}
 	m := strings.ToLower(p.Model)
-	for _, pre := range []string{"o1", "o3", "o4", "gpt-5"} {
+	for _, pre := range []string{"o1", "o3", "o4", "gpt-5", "gpt-6"} {
 		if strings.HasPrefix(m, pre) {
 			return true
 		}
