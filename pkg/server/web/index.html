@@ -39,10 +39,11 @@ pre{background:var(--code);border:1px solid var(--line);border-radius:var(--r);p
 nav{background:var(--ink);color:var(--ink-text);padding:18px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px;font:700 17px var(--mono);color:#fff;letter-spacing:-.02em}
 .brand svg{width:26px;height:26px;stroke:#9fb0ff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav>button{display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px 10px;border-radius:7px;color:var(--ink-text);cursor:pointer;text-align:left;font-weight:500}
-nav>button svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-nav>button:hover{background:var(--ink2)}
-nav>button[aria-current="page"]{background:#2b3a66;color:#fff}
+.navbtns{display:flex;flex-direction:column;gap:2px}
+.navbtns button{display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px 10px;border-radius:7px;color:var(--ink-text);cursor:pointer;text-align:left;font-weight:500}
+.navbtns button svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.navbtns button:hover{background:var(--ink2)}
+.navbtns button[aria-current="page"]{background:#2b3a66;color:#fff}
 nav .who{margin-top:auto;padding:10px;border-top:1px solid var(--ink-line);font-size:12.5px;color:var(--ink-mute);word-break:break-word}
 nav .who b{display:block;color:var(--ink-text);font-weight:600;margin-bottom:8px}
 nav .who .row{gap:6px}
@@ -63,7 +64,7 @@ main{padding:26px clamp(16px,3.5vw,40px) 48px;min-width:0;max-width:1240px;width
 .btn.danger{color:var(--bad)}
 .btn.small{padding:3px 9px;font-size:12.5px}
 .btn:disabled{opacity:.5;cursor:default}
-input[type=text],input[type=password],input[type=search],select,textarea{background:var(--panel);border:1px solid var(--line2);border-radius:7px;padding:7px 10px;width:100%}
+input[type=text],input[type=password],input[type=search],input[type=number],select,textarea{background:var(--panel);border:1px solid var(--line2);border-radius:7px;padding:7px 10px;width:100%}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 textarea{resize:vertical;line-height:1.5}
 label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin:0 0 4px}
@@ -110,13 +111,25 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--sub)}
 .log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px}
 .msg{max-width:84%;padding:9px 13px;border-radius:12px;white-space:pre-wrap;word-break:break-word;border:1px solid var(--line);background:var(--sub)}
 .msg.user{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.msg.assistant{align-self:flex-start;cursor:copy}
+.msg.assistant{align-self:flex-start}
 .msg.error{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
 .msg.typing{color:var(--mute)}
 .msg.note{align-self:center;cursor:default;color:var(--mute);font-size:13px;max-width:90%}
 .msg .atts{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
 .msg.user .chip{background:rgba(255,255,255,.2);color:inherit}
-.msg .meta{margin-top:6px;font-size:12px;color:var(--faint)}
+.msg .meta{margin-top:6px;font-size:12px;color:var(--faint);display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer}.linkbtn:hover{text-decoration:underline}
+/* formatted answers */
+.md{white-space:normal;line-height:1.6}
+.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+.md p,.md ul,.md ol,.md blockquote,.md table{margin:0 0 10px}
+.md ul,.md ol{padding-left:22px}.md li{margin:2px 0}.md li>ul,.md li>ol{margin:2px 0}
+.md h3,.md h4{margin:14px 0 6px;font-size:15.5px}.md h4{font-size:14.5px}
+.md blockquote{border-left:3px solid var(--line2);padding-left:10px;color:var(--mute)}
+.md table{width:auto;display:block;overflow:auto}.md th,.md td{padding:5px 10px;border:1px solid var(--line)}
+.md a{color:var(--accent)}
+.codebox{position:relative;margin:0 0 10px}.codebox pre{margin:0;padding-right:62px;background:var(--code)}
+.codebox .btn{position:absolute;top:6px;right:6px}
 .composer{border-top:1px solid var(--line);padding:12px 14px;position:relative}
 .composer.drag{background:var(--accent-soft)}
 .pending{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -130,6 +143,9 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--sub)}
 .sendrow textarea{min-height:42px;max-height:200px}
 .opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12.5px}
 .opts select{width:auto;padding:3px 8px;font-size:12.5px}
+.opts .grow{min-width:0}
+.settings{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:grid;gap:10px}
+.settings .opts{margin:0}
 
 /* route trace */
 .trace{display:flex;flex-direction:column;gap:0;margin:10px 0 4px;padding-left:4px}
@@ -162,17 +178,18 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--sub)}
 .drop{border:2px dashed var(--line2);text-align:center;cursor:pointer;color:var(--mute);transition:border-color .12s,background .12s}
 .drop:hover,.drop:focus-visible,.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);outline:none}
 .drop b{color:var(--text)}
+.uplog:empty{display:none}
 .uplog{margin:10px 0 0;padding:0;list-style:none;text-align:left;font-size:13px}
 .uplog li{padding:2px 0}.uplog .bad{color:var(--bad);background:none}.uplog .good{color:var(--ok)}
 .kopts{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin-top:12px;text-align:left;font-size:13px;color:var(--mute)}
 .kopts label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500;font-size:13px}
 .kopts input[type=text],.kopts select{width:auto;min-width:150px;padding:5px 8px;font-size:13px}
-.urlrow{display:flex;gap:8px;margin-top:12px}.urlrow input{flex:1}
+.urlrow{display:flex;gap:8px}.urlrow input{flex:1}
 .lbl{font-size:11.5px;padding:0 7px}
 .answer.live::after{content:"";display:inline-block;width:7px;height:1em;vertical-align:-2px;margin-left:2px;background:var(--accent);opacity:.7;animation:blink 1s steps(2) infinite}
 @media (prefers-reduced-motion:reduce){.answer.live::after{animation:none}}
 @keyframes blink{50%{opacity:0}}
-.answer{white-space:pre-wrap;line-height:1.6;font-size:15px}
+.answer{font-size:15px}
 .cite{border:0;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 5px;font-weight:650;cursor:pointer;font:inherit;font-size:12.5px}
 .srcitem{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:8px;background:var(--panel)}
 .srcitem summary{cursor:pointer;font-weight:550;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -193,12 +210,17 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
 
 @media(max-width:1020px){.chatgrid{grid-template-columns:200px minmax(0,1fr)}.routecol{display:none}}
 @media(max-width:780px){
-  .shell{grid-template-columns:1fr}
-  nav{flex-direction:row;flex-wrap:wrap;height:auto;position:static;padding:8px;gap:2px}
-  .brand{padding:0 8px}nav .who{margin:0 0 0 auto;border:0;padding:4px 8px}nav .who b{display:none}
-  nav>button span{display:none}
-  .chatgrid{grid-template-columns:1fr}.convs{max-height:150px}
-  .rail{grid-template-columns:12px 1fr}.rail .state{text-align:left}
+  .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  nav{display:grid;grid-template-columns:1fr auto;height:auto;z-index:20;padding:8px 8px 0;gap:4px}
+  nav .brand{padding:4px 8px}nav .who{margin:0;border:0;padding:0;order:0}nav .who b{display:none}
+  nav .brand,nav .who{grid-row:1}
+  .navbtns{grid-column:1/-1;display:flex!important;flex-direction:row!important;overflow-x:auto;scrollbar-width:none}
+  .navbtns button{flex:1 0 auto;flex-direction:column;gap:2px!important;padding:6px 9px!important;font-size:11px;border-radius:7px 7px 0 0!important}
+  .chatgrid{grid-template-columns:minmax(0,1fr)}.convs{max-height:132px}.lead{margin-bottom:14px}
+  .chatbox{min-height:60vh;max-height:none}.log{min-height:240px}.msg{max-width:94%}
+  .rail{grid-template-columns:12px minmax(0,1fr)}.rail>*{grid-column:2}.rail>.dot{grid-column:1}.rail .state{text-align:left}
+  .tabs{display:flex;overflow-x:auto;max-width:100%}.tabs button{flex:none}
+  .toast{left:16px;right:16px;max-width:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -220,13 +242,15 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
 <div id="app" class="shell hidden">
   <nav aria-label="Sections">
     <div class="brand"><svg viewBox="0 0 24 24"><path d="M4 7h6l4 10h6M4 17h6l1.5-3.7M14 7h6M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>airouter</div>
+    <div class="navbtns">
     <button data-tab="chat" aria-current="page"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat</span></button>
     <button data-tab="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2"/></svg><span>History</span></button>
     <button data-tab="knowledge"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13M9 7h6"/></svg><span>Knowledge</span></button>
     <button data-tab="models"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span>My models</span></button>
     <button data-tab="usage"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Usage</span></button>
-    <button data-tab="connect"><svg viewBox="0 0 24 24"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg><span>Connect an app</span></button>
+    <button data-tab="connect"><svg viewBox="0 0 24 24"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg><span>Connect</span></button>
     <button data-tab="admin" id="adminTab" class="hidden"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg><span>Admin</span></button>
+    </div>
     <div class="who"><b id="who"></b>
       <div class="row"><button id="logout" class="btn ghost small">Sign out</button><button id="themeBtn" class="btn ghost small" aria-label="Switch light or dark theme">Theme</button></div></div>
   </nav>
@@ -246,21 +270,30 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
               <button class="btn ghost" id="attachBtn" title="Attach images, PDFs, audio or text files" aria-label="Attach files">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M21 11l-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2L9.3 17.6a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/></svg></button>
               <input type="file" id="fileIn" multiple class="hidden" accept="image/*,application/pdf,audio/*,text/*,.md,.csv,.json,.yaml,.yml,.xml,.log,.sql,.go,.py,.js,.ts,.tsx,.jsx,.java,.c,.cpp,.cs,.rs,.rb,.php,.sh">
-              <textarea id="prompt" rows="1" placeholder="Message. Enter to send, Shift+Enter for a new line. Drop or paste files to attach." aria-label="Message"></textarea>
+              <textarea id="prompt" rows="1" placeholder="Ask anything" title="Enter to send, Shift+Enter for a new line. Drop or paste files to attach them." aria-label="Message"></textarea>
               <button class="btn" id="send">Send</button>
             </div>
             <div class="opts">
               <label class="inline">Model <select id="model"><option value="auto">auto</option></select></label>
-              <label class="inline">If no model reads a file <select id="attMode"><option value="">best available</option><option value="native">only models that read the file</option><option value="text">convert PDFs to text</option></select></label>
-              <label class="inline" title="How earlier messages of this chat are sent along">Memory <select id="memMode"><option value="recent">Last turns</option><option value="summary" selected>Smart: summary + last turns</option><option value="off">Off</option></select></label>
-              <label class="inline" title="Turns kept word for word">Turns <input type="number" id="memTurns" min="1" max="50" value="6" style="width:62px"></label>
-              <label class="inline" title="Most characters of earlier chat sent with a message (about 4 characters per token)">Limit <input type="number" id="memChars" min="2000" max="400000" step="1000" value="60000" style="width:88px"> chars</label>
-              <button class="btn ghost small" type="button" id="sumNow" title="Write a summary of this chat now and show it">Summarize</button>
-              <button class="btn ghost small" type="button" id="forkChat" title="Start a new chat that carries this one forward as a summary">Continue in new chat</button>
-              <label class="inline"><input type="checkbox" id="saveChat" checked> Save this chat</label>
-              <label class="inline"><input type="checkbox" id="jsonMode"> JSON answer</label>
-              <details><summary class="muted" style="cursor:pointer">System prompt</summary><textarea id="sys" rows="2" style="margin-top:6px;min-width:280px" aria-label="System prompt"></textarea></details>
+              <button class="btn ghost small" type="button" id="setBtn" aria-expanded="false" aria-controls="chatSettings">Settings</button>
               <span id="chatErr" class="err"></span><span id="ctxInfo" class="muted"></span>
+            </div>
+            <div class="settings hidden" id="chatSettings">
+              <div class="opts">
+                <label class="inline" title="How earlier messages of this chat are sent along">Memory <select id="memMode"><option value="recent">Last turns</option><option value="summary" selected>Smart: summary + last turns</option><option value="off">Off</option></select></label>
+                <label class="inline" title="Turns kept word for word">Turns <input type="number" id="memTurns" min="1" max="50" value="6" style="width:66px;padding:3px 6px"></label>
+                <label class="inline" title="Most characters of earlier chat sent with a message (about 4 characters per token)">Limit <input type="number" id="memChars" min="2000" max="400000" step="1000" value="60000" style="width:92px;padding:3px 6px"> characters</label>
+              </div>
+              <div class="opts">
+                <label class="inline">If no model reads a file <select id="attMode"><option value="">best available</option><option value="native">only models that read the file</option><option value="text">convert PDFs to text</option></select></label>
+                <label class="inline"><input type="checkbox" id="saveChat" checked> Save this chat</label>
+                <label class="inline"><input type="checkbox" id="jsonMode"> JSON answer</label>
+              </div>
+              <div><label for="sys">System prompt</label><textarea id="sys" rows="2" placeholder="For example: Answer briefly, in Urdu."></textarea></div>
+              <div class="opts">
+                <button class="btn ghost small" type="button" id="sumNow" title="Write a summary of this chat now and show it">Summarize this chat</button>
+                <button class="btn ghost small" type="button" id="forkChat" title="Start a new chat that carries this one forward as a summary">Continue in a new chat</button>
+              </div>
             </div>
           </div>
         </div>
@@ -293,6 +326,7 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
         <div class="kmain" id="kbMain">
           <div class="card pad" id="kbHead"></div>
           <div class="card pad drop" id="kbDrop" tabindex="0" role="button" aria-label="Add documents"><div><b>Drop files here</b> or click to choose them</div><div class="faint" style="font-size:13px;margin-top:2px">PDF, Word, HTML, Markdown or text. Up to 20 MB each.</div></div>
+          <div class="notice hidden" id="kbWords" style="margin:0"></div>
           <div class="card pad" id="kbAddOpts">
             <div class="urlrow"><input type="text" id="kbUrl" placeholder="Or paste a web page address, like https://example.com/help" aria-label="Web page address"><button class="btn" id="kbUrlGo">Add page</button></div>
             <div class="kopts">
@@ -311,6 +345,7 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
             <div class="kopts">
               <label>Only files labelled <input type="text" id="kbFilter" placeholder="department=hr" aria-label="Only search files with these labels"></label>
               <label><input type="checkbox" id="kbRerank"> Double-check the best matches with a model</label>
+              <label title="Code checks that the answer cites its sources and that every number in it is in them"><input type="checkbox" id="kbVerify"> Check numbers and citations</label>
               <button class="btn ghost small" id="kbNewTopic" type="button" title="Follow-up questions are read in the light of the earlier ones. Start fresh to forget them.">New topic</button>
             </div>
             <div id="kbOut" style="margin-top:14px"></div>
@@ -373,11 +408,11 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
     <section id="tab-connect" class="hidden">
       <div class="pagehead"><div><h2>Connect an app</h2><p class="lead">airouter speaks the OpenAI API. Point any OpenAI SDK, editor plugin or tool at this base URL and use your airouter key.</p></div></div>
       <div class="card pad">
-        <label>Base URL</label><pre id="baseUrl"></pre>
+        <label>Base URL</label><div class="codebox"><pre id="baseUrl"></pre><button class="btn ghost small" id="copyUrl" type="button">Copy</button></div>
         <div class="tabs" id="snipTabs" role="group" aria-label="Example">
-          <button data-s="curl" aria-pressed="true">curl</button><button data-s="image" aria-pressed="false">Image</button><button data-s="upload" aria-pressed="false">File upload</button><button data-s="python" aria-pressed="false">Python</button><button data-s="js" aria-pressed="false">JavaScript</button><button data-s="history" aria-pressed="false">History</button><button data-s="env" aria-pressed="false">Env vars</button>
+          <button data-s="curl" aria-pressed="true">curl</button><button data-s="image" aria-pressed="false">Image</button><button data-s="upload" aria-pressed="false">File upload</button><button data-s="python" aria-pressed="false">Python</button><button data-s="js" aria-pressed="false">JavaScript</button><button data-s="knowledge" aria-pressed="false">Knowledge</button><button data-s="history" aria-pressed="false">History</button><button data-s="env" aria-pressed="false">Env vars</button>
         </div>
-        <div style="text-align:right"><button class="btn ghost small" id="copySnip">Copy</button></div>
+        <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn ghost small" id="showKeyBtn" type="button">Show key</button><button class="btn ghost small" id="copySnip" type="button">Copy</button></div>
         <pre id="snip"></pre>
         <label class="inline" style="margin:0 0 12px"><input type="checkbox" id="saveMine" checked> Save my requests and answers in History</label>
         <p class="muted" style="margin:0">Use <code>model: "auto"</code> to let airouter choose. Add <code>conversation_id</code> to save and continue a conversation on the server. If every model is busy you get HTTP 503 with a <code>Retry-After</code> header.</p>
@@ -453,7 +488,7 @@ dialog::backdrop{background:rgba(10,15,24,.55)}
 
 <dialog id="kbDlg"><form method="dialog" id="kbForm">
   <h3 style="font-size:16px;margin-bottom:4px">New knowledge base</h3>
-  <p class="muted" style="margin:0 0 10px">A knowledge base is a set of documents you ask questions about, for example "Office manuals". Its first document decides which embedding model it uses; all later documents and questions use the same one.</p>
+  <p class="muted" style="margin:0 0 10px">A knowledge base is a set of documents you ask questions about, for example "Office manuals". Its first document decides which embedding model it uses. Without an embedding model it finds passages by their words.</p>
   <label for="kbName">Name</label><input type="text" id="kbName" maxlength="80" placeholder="Office manuals" required>
   <div id="kbDlgErr" class="notice hidden" style="margin-top:8px"></div>
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn" value="ok">Create</button></div>
@@ -493,6 +528,71 @@ function h(tag, attrs, ...kids) {
   return e;
 }
 function fill(el, ...kids) { el.replaceChildren(...kids.flat().filter((c) => c != null && c !== false)); }
+async function copyText(text, what) { try { await navigator.clipboard.writeText(text); toast(what || "Copied"); } catch (e) { toast("Copy is blocked here: select the text instead.", true); } }
+// Turns the Markdown that models write into page elements. It only ever creates elements and text, never HTML
+// from the answer, so an answer cannot inject anything into the page.
+function markdown(src, cite) {
+  const inline = (t) => {
+    const out = [], re = /(`+)([\s\S]+?)\1|\*\*([\s\S]+?)\*\*|__([\s\S]+?)__|~~([\s\S]+?)~~|\*(?=\S)([^*\n]+?)\*|\[(\d{1,3})\](?!\()|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>)\]]*[^\s<>)\].,;:!?])/g;
+    let at = 0, m;
+    while ((m = re.exec(t))) {
+      if (m.index > at) out.push(t.slice(at, m.index));
+      at = re.lastIndex;
+      if (m[2] != null) out.push(h("code", {}, m[2].trim() || m[2]));
+      else if (m[3] != null || m[4] != null) out.push(h("strong", {}, inline(m[3] != null ? m[3] : m[4])));
+      else if (m[5] != null) out.push(h("s", {}, inline(m[5])));
+      else if (m[6] != null) out.push(h("em", {}, inline(m[6])));
+      else if (m[7] != null) out.push((cite && cite(+m[7])) || m[0]);
+      else out.push(h("a", { href: m[9] || m[10], target: "_blank", rel: "noopener noreferrer nofollow" }, m[8] || m[10]));
+    }
+    if (at < t.length) out.push(t.slice(at));
+    return out;
+  };
+  const withBreaks = (lines) => lines.flatMap((l, i) => i ? [h("br"), ...inline(l)] : inline(l));
+  const lines = String(src == null ? "" : src).replace(/\r\n?/g, "\n").split("\n"), out = [], LI = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  const list = (indent) => { // reads one list, with the lists nested in it
+    const first = LI.exec(lines[i]), num = /\d/.test(first[2]), el = h(num ? "ol" : "ul", num ? { start: parseInt(first[2], 10) } : {});
+    while (i < lines.length) {
+      const m = LI.exec(lines[i]);
+      if (!m) { // text that belongs to the last item
+        if (el.lastChild && lines[i].trim() && /^\s{2,}/.test(lines[i]) && !/^\s*```/.test(lines[i])) { el.lastChild.append(" ", ...inline(lines[i].trim())); i++; continue; }
+        if (!lines[i].trim() && i + 1 < lines.length && LI.test(lines[i + 1])) { i++; continue; }
+        break;
+      }
+      const d = m[1].length;
+      if (d < indent) break;
+      if (d > indent + 1 && el.lastChild) { el.lastChild.append(list(d)); continue; }
+      if (/\d/.test(m[2]) !== num) break;
+      el.append(h("li", {}, inline(m[3]))); i++;
+    }
+    return el;
+  };
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i], fence = /^\s*(```+|~~~+)\s*([\w+#.-]*)/.exec(l), head = /^(#{1,6})\s+(.+?)\s*#*$/.exec(l);
+    if (!l.trim()) { i++; continue; }
+    if (fence) {
+      const body = []; i++;
+      while (i < lines.length && !lines[i].trim().startsWith(fence[1])) body.push(lines[i++]);
+      i++; const code = body.join("\n");
+      out.push(h("div", { class: "codebox" }, h("pre", { title: fence[2] || null }, code), h("button", { class: "btn ghost small", type: "button", onclick: () => copyText(code, "Code copied") }, "Copy")));
+    } else if (head) { out.push(h(head[1].length < 3 ? "h3" : "h4", {}, inline(head[2]))); i++; }
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push(h("hr")); i++; }
+    else if (/^\s*>/.test(l)) { const q = []; while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, "")); out.push(h("blockquote", {}, withBreaks(q))); }
+    else if (LI.test(l)) out.push(list(LI.exec(l)[1].length));
+    else if (l.includes("|") && i + 1 < lines.length && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1])) {
+      const hd = cells(l); i += 2; const rows = [];
+      while (i < lines.length && lines[i].includes("|")) rows.push(cells(lines[i++]));
+      out.push(h("table", {}, h("thead", {}, h("tr", {}, hd.map((c) => h("th", {}, inline(c))))), h("tbody", {}, rows.map((r) => h("tr", {}, hd.map((_, k) => h("td", {}, inline(r[k] || ""))))))));
+    } else {
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !(para.length && (LI.test(lines[i]) || /^\s*(```|~~~|>|#{1,6}\s)/.test(lines[i])))) para.push(lines[i++]);
+      out.push(h("p", {}, withBreaks(para)));
+    }
+  }
+  return out;
+}
 function toast(msg, bad) {
   const t = $("toast"); t.textContent = msg; t.classList.toggle("bad", !!bad); t.classList.remove("hidden");
   t.onclick = () => t.classList.add("hidden"); // click to dismiss
@@ -610,14 +710,17 @@ function renderKBList() {
   fill($("kbList"), KBS.length ? KBS.map((k) => h("button", { class: "conv" + (k.id === KB ? " on" : ""), title: k.name, onclick: () => { KB = k.id; renderKBList(); renderKB(); } }, h("span", {}, k.name), h("small", {}, k.documents))) : h("div", { class: "empty", style: "padding:14px 6px;font-size:13px" }, "None yet"));
 }
 async function renderKB() {
-  const none = !KB; ["kbDrop", "kbAddOpts", "kbAsk"].forEach((id) => $(id).classList.toggle("hidden", none)); $("kbDocs").closest(".card").classList.toggle("hidden", none);
+  const none = !KB; ["kbDrop", "kbAddOpts", "kbAsk"].forEach((id) => $(id).classList.toggle("hidden", none)); $("kbWords").classList.add("hidden"); $("kbDocs").closest(".card").classList.toggle("hidden", none);
   $("kbOut").replaceChildren(); $("kbUp").replaceChildren();
   const k = KBS.find((x) => x.id === KB);
   if (!k) { fill($("kbHead"), h("div", { class: "empty" }, "Create a knowledge base to get started. Then add documents and ask questions about them.")); return; }
   fill($("kbHead"), h("div", { class: "row", style: "justify-content:space-between" },
     h("div", {}, h("h3", { style: "font-size:17px;margin:0 0 4px" }, k.name), h("div", { class: "chips" }, h("span", { class: "chip" }, plural(k.documents, "document")), h("span", { class: "chip" }, plural(k.chunks, "passage")),
-      k.embed_model ? h("span", { class: "chip", title: "Provider " + (k.embed_provider || "") + ", " + k.dimensions + " numbers per passage" }, "embedding: " + k.embed_model) : h("span", { class: "chip warn" }, "model is set by the first document"))),
-    h("div", { class: "row" }, h("button", { class: "btn ghost small", onclick: reindexKB, title: "Re-read every passage with another embedding model" }, "Change embedding model"), h("button", { class: "btn ghost small danger", onclick: deleteKB }, "Delete"))));
+      k.embed_model ? h("span", { class: "chip", title: "Provider " + (k.embed_provider || "") + ", " + k.dimensions + " numbers per passage" }, "embedding: " + k.embed_model) : h("span", { class: "chip" + (k.keyword_only ? " warn" : "") }, k.keyword_only ? "exact words only" : "embedding model: set by the first document"))),
+    h("div", { class: "row" }, h("button", { class: "btn ghost small", onclick: reindexKB, title: "Read every passage again with an embedding model" }, k.keyword_only ? "Turn on search by meaning" : "Change embedding model"), h("button", { class: "btn ghost small danger", onclick: deleteKB }, "Delete"))));
+  $("kbWords").textContent = "This knowledge base finds passages by their exact words, because no embedding model was set up when files were added. To also search by meaning, add an embedding model (Gemini, Mistral or Ollama have free ones) under My models, then press “Turn on search by meaning”.";
+  $("kbWords").classList.toggle("hidden", !k.keyword_only);
+  [...$("kbMode").options].forEach((o) => { o.disabled = !!k.keyword_only && o.value !== "keyword"; }); $("kbMode").value = k.keyword_only ? "keyword" : "hybrid";
   await loadDocs();
 }
 function parseLabels(text) {
@@ -682,7 +785,7 @@ function sourceList(items, labelOf, markUsed) {
   return items.map((c) => h("details", { id: "src" + c.n, class: "srcitem" + (markUsed && !c.cited ? " unused" : "") }, h("summary", {}, labelOf(c), markUsed && c.cited ? h("span", { class: "chip ok" }, "used") : null), h("p", { class: "srctext" }, c.text)));
 }
 function answerNodes(text, cites) {
-  return text.split(/(\[\d{1,3}\])/).map((p) => { const m = /^\[(\d+)\]$/.exec(p); return m && cites.some((c) => c.n === +m[1]) ? h("button", { class: "cite", type: "button", onclick: () => openSrc(+m[1]), title: "Show the source" }, p) : p; });
+  return markdown(text, (n) => cites.some((c) => c.n === n) ? h("button", { class: "cite", type: "button", onclick: () => openSrc(n), title: "Show the source" }, "[" + n + "]") : null);
 }
 // Reads the server-sent events of a streamed answer.
 async function streamAsk(body, on) {
@@ -713,8 +816,8 @@ async function askKB(findOnly) {
         items.length ? h("p", { class: "muted" }, plural(items.length, "passage") + ", best first" + (r.reranked ? " (double-checked by a model)" : "") + ". Searched " + r.chunks_searched + " in total (" + r.mode + ").") : h("p", { class: "muted" }, "Nothing matched."), ...sourceList(items, srcLabel, false));
       return;
     }
-    const ans = h("div", { class: "answer live" }), notes = h("div", {}), srcs = h("div", {}); let text = "", cites = [];
-    await streamAsk({ kb: KB, question: q, mode, filter, rerank, conversation_id: convId() }, (ev, d) => {
+    const ans = h("div", { class: "answer md live" }), notes = h("div", {}), srcs = h("div", {}); let text = "", cites = [];
+    await streamAsk({ kb: KB, question: q, mode, filter, rerank, verify: $("kbVerify").checked, conversation_id: convId() }, (ev, d) => {
       if (ev === "sources") {
         cites = d.citations || [];
         fill(notes, d.degraded ? h("p", { class: "notice" }, d.degraded) : null, d.rerank_note ? h("p", { class: "notice" }, d.rerank_note) : null, d.rewritten_query ? h("p", { class: "faint", style: "font-size:12.5px;margin:0 0 8px" }, "Understood as: " + d.rewritten_query) : null);
@@ -724,6 +827,7 @@ async function askKB(findOnly) {
       else if (ev === "done") {
         ans.classList.remove("live"); fill(ans, ...answerNodes(d.answer, d.citations));
         fill(srcs, d.citations.length ? h("h3", { style: "margin-top:16px" }, "Sources") : null, ...sourceList(d.citations, srcLabel, true));
+        if (d.verified) out.append(h("p", { class: d.verified.passed ? "muted" : "notice", style: "margin:10px 0 0" }, d.verified.passed ? "Checked: every number and citation is in the sources." : "This answer did not pass the check (" + d.verified.reason + ((d.verified.unsupported_numbers || []).length ? ": " + d.verified.unsupported_numbers.join(", ") : "") + "), so it was replaced."));
         if (d.grounded) out.append(h("p", { class: "faint", style: "font-size:12.5px;margin:8px 0 0" }, "Answered by " + d.model + (d.provider ? " (" + d.provider + ")" : "") + " from " + plural(d.citations.length, "passage")));
       } else if (ev === "error") { ans.classList.remove("live"); out.append(h("p", { class: "notice" }, d.error)); }
     });
@@ -823,10 +927,14 @@ function attChips(list) {
   if (!list || !list.length) return null;
   return h("div", { class: "atts" }, ...list.map((a) => { const c = chip(a.kind, a.filename || a.kind); if (a.handling === "skipped") { c.title = a.note || "Not used"; c.style.opacity = ".6"; c.append(" (not sent)"); } else if (a.handling === "text") c.append(" (as text)"); return c; }));
 }
+function showAnswer(d, text, meta) {
+  d.className = "msg assistant";
+  d.replaceChildren(h("div", { class: "md" }, markdown(text)), h("div", { class: "meta" }, meta || null, h("button", { class: "linkbtn", type: "button", onclick: () => copyText(text, "Answer copied") }, "Copy")));
+}
 function addMsg(role, text, cls, atts, meta) {
-  const d = h("div", { class: "msg " + role + (cls ? " " + cls : "") }, attChips(atts), text, meta ? h("div", { class: "meta" }, meta) : null);
+  const d = h("div", { class: "msg " + role + (cls ? " " + cls : "") }, attChips(atts), role === "assistant" && !cls ? "" : text, meta ? h("div", { class: "meta" }, meta) : null);
+  if (role === "assistant" && !cls) showAnswer(d, text, meta);
   $("log").append(d); $("log").scrollTop = $("log").scrollHeight;
-  if (role === "assistant") d.addEventListener("click", async () => { if (String(getSelection()) || d.classList.contains("error") || d.classList.contains("typing")) return; try { await navigator.clipboard.writeText(d.firstChild && d.querySelector(".atts") ? text : d.childNodes[0].textContent); toast("Answer copied"); } catch (e) {} });
   return d;
 }
 function emptyLog() { $("log").replaceChildren(h("div", { class: "empty" }, "Ask anything. Attach an image, PDF, audio or a text file and airouter picks a model that can read it.")); }
@@ -870,19 +978,19 @@ async function send() {
     if (!$("saveChat").checked) body.no_history = true;
     if ($("jsonMode").checked) body.response_format = { type: "json_object" };
     const data = await api("/v1/chat/completions", { method: "POST", body: JSON.stringify(body), timeout: 180000 });
-    const out = data.choices[0].message.content; wait.classList.remove("typing"); wait.replaceChildren(out);
-    wait.append(h("div", { class: "meta" }, data.model + " · " + Math.round(performance.now() - t0) + " ms"));
-    wait.dataset.raw = out; setRoute(data, Math.round(performance.now() - t0)); showContext(data.airouter && data.airouter.context); loadConvs();
+    showAnswer(wait, data.choices[0].message.content, data.model + " · " + Math.round(performance.now() - t0) + " ms");
+    setRoute(data, Math.round(performance.now() - t0)); showContext(data.airouter && data.airouter.context); loadConvs();
   } catch (e) { wait.className = "msg error"; wait.textContent = explain(e); }
   BUSY = false; $("send").disabled = false; $("log").scrollTop = $("log").scrollHeight; $("prompt").focus();
 }
 $("send").onclick = send;
+$("setBtn").onclick = () => { const open = $("chatSettings").classList.toggle("hidden") === false; $("setBtn").setAttribute("aria-expanded", open); };
 $("prompt").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 
 const kchars = (n) => n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
 function showContext(c) {
   const el = $("ctxInfo");
-  if (!c) { el.textContent = ""; return; }
+  if (!c || !(c.turns_sent || c.turns_summarized || c.warning)) { el.textContent = ""; return; }
   el.textContent = "Context: " + plural(c.turns_sent, "turn") + (c.turns_summarized ? " + summary of " + c.turns_summarized : "") + " · " + kchars(c.chars_used) + " of " + kchars(c.limit) + " chars" + (c.new_summary ? " · summary updated" : "");
   if (c.warning) toast(c.warning, true);
 }
@@ -907,7 +1015,7 @@ let CONVS = [];
 function markConv() { document.querySelectorAll(".conv").forEach((b) => b.classList.toggle("on", b.dataset.id === CONV)); }
 async function loadConvs() {
   try {
-    const d = await api("/v1/conversations?limit=60" + (ROLE === "admin" && !ACT_AS ? "" : ""));
+    const d = await api("/v1/conversations?limit=60");
     CONVS = d.conversations || [];
     $("convList").replaceChildren(...(CONVS.length ? CONVS.map((c) => h("button", { class: "conv", "data-id": c.conversation_id, title: (c.title || c.conversation_id) + " · " + ago(c.last_at) + (c.last_model ? " · " + c.last_model : ""), onclick: () => openConv(c.conversation_id) }, h("span", {}, c.title || (ago(c.last_at) + (c.last_model ? " · " + c.last_model : ""))), h("small", {}, c.entries))) : [h("p", { class: "faint", style: "padding:6px 8px;margin:0" }, "Saved chats appear here.")]));
     markConv();
@@ -920,9 +1028,9 @@ async function openConv(id) {
     $("log").replaceChildren(); $("ctxInfo").textContent = d.summary ? "Has a saved summary of " + plural(d.summary.turns, "turn") : "";
     const turns = d.entries || [];
     for (const t of turns) {
-      if (t.system && t === turns[0]) $("sys").value = t.system;
+      if (t === turns[0]) $("sys").value = t.system || "";
       addMsg("user", t.prompt, "", t.attachments);
-      addMsg(t.status === "ok" ? "assistant" : "assistant", t.status === "ok" ? t.response : (t.error || "Failed"), t.status === "ok" ? "" : "error", null, t.status === "ok" ? t.model + " · " + t.latency_ms + " ms" : null);
+      addMsg("assistant", t.status === "ok" ? t.response : (t.error || "Failed"), t.status === "ok" ? "" : "error", null, t.status === "ok" ? t.model + " · " + t.latency_ms + " ms" : null);
     }
     markConv();
   } catch (e) { fail(e); }
@@ -1007,22 +1115,26 @@ async function loadUsage() {
 }
 
 /* ---------- connect ---------- */
-let snipKind = "curl";
-function snippet(kind) {
-  const base = location.origin + "/v1", k = KEY && ROLE === "tenant" ? KEY : "YOUR_AIROUTER_KEY";
+let snipKind = "curl", SHOW_KEY = false;
+function snippet(kind, show) {
+  const site = location.origin + BASE, base = site + "/v1", own = KEY && ROLE === "tenant" ? KEY : "";
+  const k = !own ? "YOUR_AIROUTER_KEY" : show ? own : own.slice(0, 8) + "••••••••";
   return {
     curl: `curl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${k}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'`,
-    image: `curl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${k}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"auto","messages":[{"role":"user","content":[\n    {"type":"text","text":"What is in this picture?"},\n    {"type":"image_url","image_url":{"url":"https://example.com/photo.jpg"}}\n  ]}]}'\n\n# base64 works too: "url": "data:image/png;base64,...."\n# PDF:   {"type":"file","file":{"filename":"a.pdf","file_data":"data:application/pdf;base64,..."}}\n# Audio: {"type":"input_audio","input_audio":{"data":"<base64>","format":"mp3"}}`,
-    upload: `# Native API: send files as a normal form upload\ncurl ${location.origin}/v1/generate \\\n  -H "Authorization: Bearer ${k}" \\\n  -F prompt="Summarise these" \\\n  -F files=@report.pdf -F files=@notes.md \\\n  -F conversation_id=my-chat\n\n# Only models marked as reading a kind receive that kind; PDFs are read as text for the others.\n# Add -F attach_mode=native to fail instead, or -F history_turns=5 to bring back earlier turns.`,
+    image: `# Files travel inside the request (airouter never downloads addresses)\nIMG=$(base64 < photo.png | tr -d '\\n')\ncurl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${k}" \\\n  -H "Content-Type: application/json" \\\n  -d @- <<JSON\n{"model":"auto","messages":[{"role":"user","content":[\n  {"type":"text","text":"What is in this picture?"},\n  {"type":"image_url","image_url":{"url":"data:image/png;base64,$IMG"}}\n]}]}\nJSON\n\n# PDF:   {"type":"file","file":{"filename":"a.pdf","file_data":"data:application/pdf;base64,..."}}\n# Audio: {"type":"input_audio","input_audio":{"data":"<base64>","format":"mp3"}}`,
+    knowledge: `# 1. Make a knowledge base and add files (or a web page)\ncurl ${base}/knowledge -H "Authorization: Bearer ${k}" -d '{"name":"Office docs"}'\ncurl ${base}/knowledge/office-docs/documents -H "Authorization: Bearer ${k}" -F files=@manual.pdf -F files=@faq.md\ncurl ${base}/knowledge/office-docs/documents -H "Authorization: Bearer ${k}" -d '{"url":"https://example.com/help"}'\n\n# 2. Ask. The answer cites its sources as [1], [2]\ncurl ${base}/rag/query -H "Authorization: Bearer ${k}" \\\n  -d '{"kb":"office-docs","question":"How do I clear a paper jam?","verify":true}'\n\n# Words as they are written: add "stream": true   Follow-ups: add "conversation_id": "my-chat"`,
+    upload: `# Native API: send files as a normal form upload\ncurl ${base}/generate \\\n  -H "Authorization: Bearer ${k}" \\\n  -F prompt="Summarise these" \\\n  -F files=@report.pdf -F files=@notes.md \\\n  -F conversation_id=my-chat\n\n# Only models marked as reading a kind receive that kind; PDFs are read as text for the others.\n# Add -F attach_mode=native to fail instead, or -F history_turns=5 to bring back earlier turns.`,
     python: `from openai import OpenAI\n\nclient = OpenAI(base_url="${base}", api_key="${k}")\nr = client.chat.completions.create(\n    model="auto",\n    messages=[{"role": "user", "content": "Hello"}],\n    extra_body={"conversation_id": "my-chat"},  # optional: saved + continued on the server\n)\nprint(r.choices[0].message.content)`,
     js: `import OpenAI from "openai";\n\nconst client = new OpenAI({ baseURL: "${base}", apiKey: "${k}" });\nconst r = await client.chat.completions.create({\n  model: "auto",\n  messages: [{ role: "user", content: "Hello" }],\n  conversation_id: "my-chat", // optional\n});\nconsole.log(r.choices[0].message.content);`,
-    history: `# Newest first, with search\ncurl "${location.origin}/v1/history?q=invoice&limit=20" -H "Authorization: Bearer ${k}"\n\n# Conversations\ncurl ${location.origin}/v1/conversations -H "Authorization: Bearer ${k}"\ncurl "${location.origin}/v1/history?conversation_id=my-chat&full=1" -H "Authorization: Bearer ${k}"\n\n# Delete one request or a whole conversation\ncurl -X DELETE ${location.origin}/v1/history/REQUEST_ID -H "Authorization: Bearer ${k}"\ncurl -X DELETE "${location.origin}/v1/history?conversation_id=my-chat" -H "Authorization: Bearer ${k}"\n\n# Skip saving one request: header  X-AIRouter-No-History: 1`,
+    history: `# Newest first, with search\ncurl "${base}/history?q=invoice&limit=20" -H "Authorization: Bearer ${k}"\n\n# Conversations\ncurl ${base}/conversations -H "Authorization: Bearer ${k}"\ncurl "${base}/history?conversation_id=my-chat&full=1" -H "Authorization: Bearer ${k}"\n\n# Delete one request or a whole conversation\ncurl -X DELETE ${base}/history/REQUEST_ID -H "Authorization: Bearer ${k}"\ncurl -X DELETE "${base}/history?conversation_id=my-chat" -H "Authorization: Bearer ${k}"\n\n# Skip saving one request: header  X-AIRouter-No-History: 1`,
     env: `OPENAI_BASE_URL=${base}\nOPENAI_API_KEY=${k}`,
   }[kind];
 }
-function renderConnect() { $("baseUrl").textContent = location.origin + "/v1"; $("snip").textContent = snippet(snipKind); }
+function renderConnect() { $("baseUrl").textContent = location.origin + BASE + "/v1"; $("snip").textContent = snippet(snipKind, SHOW_KEY); $("showKeyBtn").textContent = SHOW_KEY ? "Hide key" : "Show key"; $("showKeyBtn").classList.toggle("hidden", !KEY || ROLE !== "tenant"); }
 document.querySelectorAll("#snipTabs button").forEach((b) => b.addEventListener("click", () => { snipKind = b.dataset.s; document.querySelectorAll("#snipTabs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); renderConnect(); }));
-$("copySnip").onclick = async () => { try { await navigator.clipboard.writeText($("snip").textContent); toast("Copied"); } catch (e) { toast("Select the text and copy it manually"); } };
+$("copySnip").onclick = () => copyText(snippet(snipKind, true), "Copied with your key");
+$("copyUrl").onclick = () => copyText($("baseUrl").textContent);
+$("showKeyBtn").onclick = () => { SHOW_KEY = !SHOW_KEY; renderConnect(); };
 
 /* ---------- inputs dialog (shared by admin and tenant) ---------- */
 let inTarget = null;
