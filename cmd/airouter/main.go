@@ -26,6 +26,6 @@ func main() {
 			return
 		}
 	}
-	startupEnv(os.Args[1:]) // load ./.env (see dotenv.go)
-	clicmd.Dispatch(os.Args[1:])
+	startupEnv(os.Args[1:])          // load ./.env (see dotenv.go)
+	_ = clicmd.Dispatch(os.Args[1:]) // prints the error and sets the exit code itself
 }

@@ -230,7 +230,7 @@ func (r *Router) DeleteVoice(ctx context.Context, tenantID, voiceID string) erro
 		}
 		if err := r.elClient(c.cfg).DeleteVoice(ctx, rec.VoiceID); err != nil {
 			var ae *elevenlabs.APIError
-			if !(errors.As(err, &ae) && ae.Status == 404) { // 404 = already gone
+			if !errors.As(err, &ae) || ae.Status != 404 { // 404 = already gone
 				return elErr(err, rec.Name)
 			}
 		}

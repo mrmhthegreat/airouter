@@ -106,7 +106,7 @@ var rateRe = regexp.MustCompile(`rate=(\d+)`)
 // and ffmpeg cannot open. Anything that already has a header is returned as is.
 func ensureWAV(b []byte, contentType string) ([]byte, string) {
 	ct := strings.ToLower(contentType)
-	if hasAudioHeader(b) || !(strings.Contains(ct, "l16") || strings.Contains(ct, "pcm")) {
+	if hasAudioHeader(b) || (!strings.Contains(ct, "l16") && !strings.Contains(ct, "pcm")) {
 		return b, contentType
 	}
 	rate := 24000

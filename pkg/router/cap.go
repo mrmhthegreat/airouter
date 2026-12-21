@@ -23,7 +23,7 @@ func (r *Router) capGate(ctx context.Context, tenant *types.Tenant, start time.T
 	day := tenantDay(tenant, start)
 	used, uerr := r.capUsed(ctx, tenant.ID, day, tenant.PoolOnlyCap)
 	if uerr != nil || used < tenant.DailyRequestLimit {
-		return false, nil, nil
+		return false, nil, nil //nolint:nilerr // a store that cannot count must not stop every request
 	}
 	now := start.In(loc)
 	next := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, loc)

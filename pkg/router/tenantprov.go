@@ -342,7 +342,7 @@ func (r *Router) OllamaModels(ctx context.Context) ([]OllamaModel, error) {
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("Ollama is not reachable at %s", r.ollamaURL)
+		return nil, fmt.Errorf("no answer from Ollama at %s", r.ollamaURL)
 	}
 	defer resp.Body.Close()
 	var d struct {

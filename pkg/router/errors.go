@@ -192,16 +192,16 @@ func (r *Router) classify(ctx context.Context, c *candidate, err error) failure 
 
 	low := strings.ToLower(he.Body)
 	f := failure{status: he.Code}
-	switch {
-	case he.Code == 401 || he.Code == 403 || he.Code == 404:
+	switch he.Code {
+	case 401, 403, 404:
 		f.kind = kindAuth
 		state.deadUntil, state.deadReason = now.Add(24*time.Hour), "HTTP "+strconv.Itoa(he.Code)+" (check key/model)"
 		r.logf("provider %s paused for 24h: %s", cfg.Name, he.Error())
-	case he.Code == 402:
+	case 402:
 		f.kind = kindBilling
 		state.deadUntil, state.deadReason = now.Add(time.Hour), "HTTP 402 (out of credits / billing)"
 		r.logf("provider %s paused for 1h: out of credits", cfg.Name)
-	case he.Code == 429:
+	case 429:
 		ra := he.RetryAfter
 		if ra == 0 {
 			ra = retryDelayFromBody(he.Body)
@@ -234,7 +234,7 @@ func (r *Router) classify(ctx context.Context, c *candidate, err error) failure 
 			}
 			state.coolUntil = now.Add(ra)
 		}
-	case he.Code == 400 || he.Code == 413 || he.Code == 422:
+	case 400, 413, 422:
 		f.kind = kindBadRequest
 		if he.Code == 400 && isConfigBody(low) {
 			state.bad400++

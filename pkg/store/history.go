@@ -124,7 +124,7 @@ func (m *MemoryStore) ListHistory(_ context.Context, q types.HistoryQuery) ([]ty
 		}
 		if haveCur {
 			ns := e.CreatedAt.UnixNano()
-			if !(ns < curNS || (ns == curNS && e.ID < curID)) {
+			if ns > curNS || (ns == curNS && e.ID >= curID) {
 				continue
 			}
 		}
