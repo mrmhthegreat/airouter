@@ -333,6 +333,7 @@ func (s *SQLStore) ListHistory(ctx context.Context, q types.HistoryQuery) ([]typ
 	limit := clampLimit(q.Limit)
 	query := `SELECT ` + historyCols + ` FROM history`
 	if len(where) > 0 {
+		// #nosec G202 -- where clauses contain only static column filters with ? placeholders
 		query += ` WHERE ` + strings.Join(where, " AND ")
 	}
 	// #nosec G202 -- query is built only from constant fragments written in this function (each filter adds a fixed "col=?" text) and limit, an int clamped to 1..200; every filter value travels in args, never in the SQL text (see TestHistoryFiltersAreNotInjectable).
