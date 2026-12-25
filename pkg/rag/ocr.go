@@ -150,7 +150,7 @@ func (d *pdfDoc) imageFile(st pdfStream) (pageImage, error) {
 			bit := i * bpc
 			b := data[y*row+bit/8]
 			shift := 8 - bpc - bit%8
-			return int(b>>uint(shift)) & (1<<uint(bpc) - 1)
+			return int(b>>uint(shift)) & (1<<uint(bpc) - 1) // #nosec G115 -- bpc is 1, 2, 4 or 8, so shift is 0 to 7
 		}
 	}
 	maxv := 1<<uint(bpc) - 1
@@ -161,7 +161,7 @@ func (d *pdfDoc) imageFile(st pdfStream) (pageImage, error) {
 		} else if n > 255 {
 			n = 255
 		}
-		x := uint8(n & 0xFF)
+		x := uint8(n & 0xFF) // #nosec G115 -- n is 0 to 255
 		if inv {
 			x = 255 - x
 		}

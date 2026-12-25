@@ -105,8 +105,13 @@ func TestTenantSelfServiceIsolation(t *testing.T) {
 	req, _ := http.NewRequest("POST", srv.URL+"/v1/me/catalog/add", strings.NewReader(`{"preset":"groq","api_key":"gsk_admin_for_bob","models":["openai/gpt-oss-20b"]}`))
 	req.Header.Set("Authorization", "Bearer admin")
 	req.Header.Set("X-Tenant-ID", "bob")
-	if resp, err := http.DefaultClient.Do(req); err != nil || resp.StatusCode != 200 {
-		t.Fatalf("admin on behalf of bob: %v %v", err, resp)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("admin on behalf of bob: %v", resp.Status)
 	}
 	if len(ownIDs(t, srv, bob)) != 1 {
 		t.Fatal("bob should now have one model")

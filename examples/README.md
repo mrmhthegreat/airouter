@@ -8,9 +8,9 @@ detailed comments — not a "minimal" demo.
 
 | Language   | Files                                                | What you learn                            |
 | ---------- | ---------------------------------------------------- | ----------------------------------------- |
-| Go         | `embedded.go`, `embedded_full/main.go`, `http-client.go` | All three layers: in-process, HTTP mount, CLI |
-| Python     | `python/{chat,speak,transcribe,manage}.py`           | OpenAI SDK + raw HTTP, with error handling |
-| JavaScript | `javascript/{chat,speak,transcribe,manage}.mjs`      | Same in Node 18+ (zero dependencies for non-chat) |
+| Go         | `embedded.go`, `embedded_full/main.go`, `knowledge/main.go`, `http-client.go` | All three layers: in-process, HTTP mount, CLI |
+| Python     | `python/{chat,speak,transcribe,manage,knowledge}.py`  | OpenAI SDK + raw HTTP, with error handling |
+| JavaScript | `javascript/{chat,speak,transcribe,manage,knowledge}.mjs` | Same in Node 18+ (zero dependencies for non-chat) |
 | Shell      | `cli-quickstart.sh`, `http-client.sh`                | End-to-end bash walk-through + curl recipes |
 
 Each example file is heavily commented — open it as a guide, not just a
@@ -26,6 +26,7 @@ recipe.
 |------|------|
 | The short tour (in-process Chat + Ask) | [embedded.go](embedded.go) |
 | The full tour (in-process + HTTP mount + clicmd, all three layers) | [embedded_full/main.go](embedded_full/main.go) |
+| Ask questions about your own files (knowledge base) | [knowledge/main.go](knowledge/main.go) |
 | Talk to a running server over HTTP from Go | [http-client.go](http-client.go) |
 
 ### "I want to call airouter from Python"
@@ -36,6 +37,7 @@ recipe.
 | Text → audio (voices, formats, languages, pinning) | [python/speak.py](python/speak.py) |
 | Audio → text (language hint, style prompt, pinning) | [python/transcribe.py](python/transcribe.py) |
 | Tenant self-service (add/list/remove/limits/keys/import/usage/rotate) | [python/manage.py](python/manage.py) |
+| Ask questions about your own files, with sources | [python/knowledge.py](python/knowledge.py) |
 
 ### "I want to call airouter from JavaScript"
 
@@ -45,6 +47,7 @@ recipe.
 | Text → audio | [javascript/speak.mjs](javascript/speak.mjs) |
 | Audio → text | [javascript/transcribe.mjs](javascript/transcribe.mjs) |
 | Tenant self-service | [javascript/manage.mjs](javascript/manage.mjs) |
+| Ask questions about your own files, with sources | [javascript/knowledge.mjs](javascript/knowledge.mjs) |
 
 ### "I want to use the CLI"
 
@@ -140,6 +143,19 @@ curl localhost:8000/airouter/v1/providers -H 'Authorization: Bearer change-me'
 ```
 
 [Source](embedded_full/main.go) · about 200 lines, fully commented.
+
+### Go: `knowledge/main.go` — answers from your own files
+
+Creates a knowledge base, adds a file (a small sample when you give none) and asks a question; the answer
+comes with its sources and is checked in code. A chat model is enough. With an embedding model as well, search works by
+meaning too.
+
+```bash
+GROQ_API_KEY=gsk_... go run ./examples/knowledge "How many days of leave do I get?"
+GROQ_API_KEY=gsk_... GEMINI_API_KEY=... go run ./examples/knowledge -file manual.pdf "How do I clear ERR-4021?"
+```
+
+[Source](knowledge/main.go).
 
 ### Go: `http-client.go` — standalone HTTP client
 

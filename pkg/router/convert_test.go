@@ -31,7 +31,7 @@ func TestConvertWAVToMP3AndOpus(t *testing.T) {
 	if err != nil {
 		t.Skipf("no mp3 encoder in this ffmpeg: %v", err)
 	}
-	if ct != "audio/mpeg" || !(bytes.HasPrefix(mp3, []byte("ID3")) || (len(mp3) > 2 && mp3[0] == 0xFF && mp3[1]&0xE0 == 0xE0)) {
+	if ct != "audio/mpeg" || (!bytes.HasPrefix(mp3, []byte("ID3")) && (len(mp3) <= 2 || mp3[0] != 0xFF || mp3[1]&0xE0 != 0xE0)) {
 		t.Fatalf("not an mp3: ct=%s head=% x", ct, mp3[:4])
 	}
 	if ogg, ct, err := convertAudio(context.Background(), wav, "opus"); err == nil {

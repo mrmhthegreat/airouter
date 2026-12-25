@@ -515,7 +515,7 @@ func TestEstimateSTTAudioSeconds(t *testing.T) {
 	}
 
 	// Non-WAV bytes: 32000 bytes / 16000 = 2 sec
-	if got := estimateSTTAudioSeconds([]byte(make([]byte, 32000)), "audio.mp3", "audio/mpeg"); got != 2 {
+	if got := estimateSTTAudioSeconds(make([]byte, 32000), "audio.mp3", "audio/mpeg"); got != 2 {
 		t.Fatalf("32KB MP3: got %d, want 2", got)
 	}
 

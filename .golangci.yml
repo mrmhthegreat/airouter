@@ -1,5 +1,5 @@
-# golangci-lint v2 config. CI runs it with only-new-issues on PRs, so it can be
-# adopted without fixing the whole backlog first. Run `make lint` locally.
+# golangci-lint v2 config. The code has no open findings; keep it that way.
+# Run `make lint` locally.
 version: "2"
 
 run:
@@ -13,6 +13,8 @@ linters:
     - unconvert
     - nilerr
   exclusions:
+    presets:
+      - std-error-handling   # Close, Flush and printing to a writer: nothing useful to do with the error
     rules:
       - path: _test\.go
         linters: [errcheck]

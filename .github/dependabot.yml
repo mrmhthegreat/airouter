@@ -28,7 +28,7 @@ updates:
       - dependencies
       - go
     commit-message:
-      prefix: chore(deps)         # conventional-commits style, keeps the log tidy
+      prefix: chore               # "chore(deps): bump ..."
       include: scope
     # Group minor + patch updates into one PR per ecosystem so a single review
     # can merge them. Major updates still get their own PR (they may need code
@@ -55,7 +55,7 @@ updates:
       - dependencies
       - github-actions
     commit-message:
-      prefix: chore(ci-deps)
+      prefix: chore
       include: scope
     groups:
       actions:

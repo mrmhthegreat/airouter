@@ -69,7 +69,7 @@ func Me(args []string) error {
 		return errors.New(MeUsageText)
 	}
 	if *key == "" {
-		return errors.New("missing API key: set $AIROUTER_KEY or pass -key air_...")
+		return errors.New("missing API key: set $AIROUTER_KEY or pass -key KEY")
 	}
 	c := meCLI{*url, *key}
 	cmd, rest := root.Arg(0), root.Args()[1:]
@@ -356,8 +356,8 @@ func PrintMine(b []byte) error {
 		Shared []map[string]any `json:"shared"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
-		Pretty(b)
-		return nil
+		Pretty(b)  // not the shape this version knows: show it as it is
+		return nil //nolint:nilerr
 	}
 	tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
 	fmt.Fprintln(tw, "ID\tNAME\tMODEL\tSTATE\tUSED\tRPM\tRPD\tTPM\tKEY")

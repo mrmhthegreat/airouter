@@ -63,7 +63,7 @@ func (f *fakeEL) handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if len(r.MultipartForm.File["files"]) == 0 || r.FormValue("name") == "" {
-			http.Error(w, `{"detail":"need name and files"}`, 422)
+			http.Error(w, `{"detail":"need name and files"}`, http.StatusUnprocessableEntity)
 			return
 		}
 		f.nextID++

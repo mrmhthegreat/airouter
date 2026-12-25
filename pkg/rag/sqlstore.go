@@ -112,6 +112,7 @@ func scanKB(sc interface{ Scan(...any) error }, tenant string) (KB, error) {
 	var ns int64
 	err := sc.Scan(&kb.ID, &kb.Name, &kb.Provider, &kb.Model, &kb.Dims, &kb.ChunkTokens, &kb.Rev, &ns, &kb.Backend, &kb.Docs, &kb.Chunks)
 	kb.TenantID, kb.CreatedAt = tenant, time.Unix(0, ns)
+	kb.KeywordOnly = kb.Chunks > 0 && kb.Model == ""
 	return kb, err
 }
 

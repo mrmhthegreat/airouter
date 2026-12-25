@@ -56,8 +56,8 @@ jobs:
             echo "::error::These files need gofmt:"; echo "$out"; exit 1
           fi
 
-      # only-new-issues: on PRs, report just what the PR introduced, so the
-      # linter can be adopted without fixing the whole backlog first.
+      # only-new-issues keeps a newer linter release from failing a change that
+      # did not touch the lines it complains about.
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:

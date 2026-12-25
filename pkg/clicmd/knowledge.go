@@ -113,7 +113,10 @@ func Knowledge(args []string) error {
 		}
 		for _, kb := range kbs {
 			m := kb.Model
-			if m == "" {
+			switch {
+			case kb.KeywordOnly:
+				m = "none: keyword search only"
+			case m == "":
 				m = "(set by the first document)"
 			}
 			if _, err := fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%s\n", kb.ID, kb.Name, kb.Docs, kb.Chunks, m); err != nil {

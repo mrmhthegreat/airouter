@@ -21,7 +21,7 @@ import (
 //	["add", "-tenant", "acme", "gemma3:4b", "qwen2.5:3b"]  → AddTenantOllama — private to one tenant
 func Ollama(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: ollama list | ollama add [-tenant ID] MODEL...")
+		return errors.New("usage: ollama list | ollama add [-tenant ID] MODEL [MODEL]")
 	}
 	sub := args[0]
 	fs := flag.NewFlagSet("ollama "+sub, flag.ExitOnError)

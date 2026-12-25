@@ -163,7 +163,7 @@ airouter knowledge add office-docs scan.pdf -ocr tesseract                      
 airouter knowledge docs office-docs
 airouter knowledge search office-docs "error ERR-4021"  # the matching chunks
 airouter knowledge ask office-docs "How many days of leave do I get?" [-conversation c1] [-filter department=hr] [-rerank]
-airouter knowledge reindex office-docs -embed-provider gemini-embed   # move to another embedding model
+airouter knowledge reindex office-docs -embed-provider gemini-embed   # move to another embedding model, or add one
 airouter knowledge rm office-docs [DOC_ID]              # a document, or the whole knowledge base
 ```
 
@@ -172,7 +172,8 @@ Flags: `-tenant ID`, `-k N` (chunks), `-mode hybrid|vector|keyword`, `-provider 
 `-no-rewrite` (ask: do not rewrite follow-ups; with `-conversation` they are rewritten by default),
 `-no-stream` (ask: wait for the whole answer instead of printing it as it is written),
 `-ocr tesseract|vision|off`, `-ocr-lang`, `-local-vectors` (create). `AIROUTER_QDRANT_URL` and
-`AIROUTER_RAG_URLS` apply to the CLI too.
+`AIROUTER_RAG_URLS` apply to the CLI too. Without an embedding provider the files are searched by their words
+([how](RAG.md#no-embedding-provider)).
 
 ## transcribe
 

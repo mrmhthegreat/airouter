@@ -213,13 +213,14 @@ func parseToUnicode(b []byte, codeLen int) (map[uint32]string, int) {
 					u := utf16.Encode([]rune(utf16str(t)))
 					for c := lo; c <= hi && len(u) > 0; c++ {
 						w := append([]uint16(nil), u...)
-						w[len(w)-1] += uint16((c - lo) & 0xFFFF)
+						w[len(w)-1] += uint16((c - lo) & 0xFFFF) // #nosec G115 -- masked to 16 bits
 						m[c] = string(utf16.Decode(w))
 					}
 				case []any:
 					for k, x := range t {
-						if s, ok := x.(pdfStr); ok && lo+uint32(k) <= hi {
-							m[lo+uint32(k)] = utf16str(s)
+						c := lo + uint32(k) // #nosec G115 -- k indexes an array in a file of at most 20 MB
+						if s, ok := x.(pdfStr); ok && c <= hi {
+							m[c] = utf16str(s)
 						}
 					}
 				}

@@ -28,6 +28,7 @@ func TestOpenAIParameterNames(t *testing.T) {
 	}{
 		{"openai gpt-4o", "/api.openai.com/v1", "gpt-4o-mini", "max_completion_tokens", true},
 		{"openai gpt-5", "/api.openai.com/v1", "gpt-5-mini", "max_completion_tokens", false},
+		{"openai gpt-6", "/api.openai.com/v1", "gpt-6-luna", "max_completion_tokens", false},
 		{"openai o3", "/api.openai.com/v1", "o3-mini", "max_completion_tokens", false},
 		{"groq", "/api.groq.com/openai/v1", "llama", "max_tokens", true},
 		{"other", "", "m", "max_tokens", true},
